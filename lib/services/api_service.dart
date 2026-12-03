@@ -2,6 +2,17 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiService {
+  // --- ZEBRA SMS ---
+  static Future<Map<String, dynamic>?> getZebraLiveAccess(String apiKey) async {
+    try {
+      final res = await http.get(
+        Uri.parse('https://api.zebrasms.com/api/v1/publicapi/liveaccess'),
+        headers: {'MAuth': apiKey},
+      );
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
+  }
+
   static Future<Map<String, dynamic>?> requestZebraNumber(String apiKey, String range) async {
     try {
       final res = await http.post(
@@ -23,6 +34,7 @@ class ApiService {
     } catch (e) { return null; }
   }
 
+  // --- MK NETWORK ---
   static Future<Map<String, dynamic>?> requestMkNumber(String apiKey, String range) async {
     try {
       final res = await http.post(
