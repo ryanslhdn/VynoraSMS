@@ -2,70 +2,46 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  // --- ZEBRA SMS ---
-  static Future<Map<String, dynamic>?> getZebraNumber(String apiKey, String range) async {
-    final url = Uri.parse('https://api.zebrasms.com/api/v1/publicapi/getnum');
+  static Future<Map<String, dynamic>?> requestZebraNumber(String apiKey, String range) async {
     try {
-      final response = await http.post(
-        url,
-        headers: {
-          'MAuth': apiKey,
-          'Content-Type': 'application/json',
-        },
+      final res = await http.post(
+        Uri.parse('https://api.zebrasms.com/api/v1/publicapi/getnum'),
+        headers: {'MAuth': apiKey, 'Content-Type': 'application/json'},
         body: jsonEncode({'range': range}),
       );
-      if (response.statusCode == 200) return jsonDecode(response.body);
-    } catch (e) {
-      print("Zebra Error: $e");
-    }
-    return null;
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
   }
 
-  static Future<Map<String, dynamic>?> getZebraUpdates(String apiKey) async {
-    final url = Uri.parse('https://api.zebrasms.com/api/v1/publicapi/getupdate');
+  static Future<Map<String, dynamic>?> checkZebraUpdates(String apiKey) async {
     try {
-      final response = await http.get(url, headers: {'MAuth': apiKey});
-      if (response.statusCode == 200) return jsonDecode(response.body);
-    } catch (e) {
-      print("Zebra Update Error: $e");
-    }
-    return null;
+      final res = await http.get(
+        Uri.parse('https://api.zebrasms.com/api/v1/publicapi/getupdate'),
+        headers: {'MAuth': apiKey},
+      );
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
   }
 
-  // --- MK NETWORK ---
-  static Future<Map<String, dynamic>?> getMkNumber(String apiKey, String range) async {
-    final url = Uri.parse('https://mknetworkbd.com/api/v3/public/getnum/number');
+  static Future<Map<String, dynamic>?> requestMkNumber(String apiKey, String range) async {
     try {
-      final response = await http.post(
-        url,
-        headers: {
-          'mknetwork-key': apiKey,
-          'Content-Type': 'application/json',
-        },
+      final res = await http.post(
+        Uri.parse('https://mknetworkbd.com/api/v3/public/getnum/number'),
+        headers: {'mknetwork-key': apiKey, 'Content-Type': 'application/json'},
         body: jsonEncode({'range': range}),
       );
-      if (response.statusCode == 200) return jsonDecode(response.body);
-    } catch (e) {
-      print("MK Error: $e");
-    }
-    return null;
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
   }
 
-  static Future<Map<String, dynamic>?> checkMkStatus(String apiKey, List<int> requestIds) async {
-    final url = Uri.parse('https://mknetworkbd.com/api/v3/public/check/status');
+  static Future<Map<String, dynamic>?> checkMkStatus(String apiKey, int requestId) async {
     try {
-      final response = await http.post(
-        url,
-        headers: {
-          'mknetwork-key': apiKey,
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({'request_ids': requestIds}),
+      final res = await http.post(
+        Uri.parse('https://mknetworkbd.com/api/v3/public/check/status'),
+        headers: {'mknetwork-key': apiKey, 'Content-Type': 'application/json'},
+        body: jsonEncode({'request_ids': [requestId]}),
       );
-      if (response.statusCode == 200) return jsonDecode(response.body);
-    } catch (e) {
-      print("MK Status Error: $e");
-    }
-    return null;
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
   }
 }
