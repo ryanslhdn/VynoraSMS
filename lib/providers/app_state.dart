@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Untuk fitur Clipboard
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/otp_log.dart';
 import '../services/api_service.dart';
@@ -12,12 +13,12 @@ class AppState extends ChangeNotifier {
   
   String currentNumber = 'Belum ada nomor';
   String currentOtp = 'Waiting for SMS...';
+  String currentFullSms = '';
   bool isLoading = false;
   List<OtpLog> liveLogs = [];
 
-  // State untuk Polling
   Timer? _pollingTimer;
-  int? _mkRequestId; // Untuk MK Network
+  int? _mkRequestId;
 
   AppState() {
     _loadSettings();
@@ -47,10 +48,18 @@ class AppState extends ChangeNotifier {
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
+  // FUNGSI AUTO COPY
+  void _autoCopy(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    // Notifikasi getar (opsional, jika di HP)
+    // HapticFeedback.mediumImpact();
+  }
+
   void requestNumber(String range) async {
     isLoading = true;
     currentNumber = 'Meminta nomor...';
-    currentOtp = 'Waiting...';
+    currentOtp = 'Waiting for SMS...';
+    currentFullSms = '';
     _mkRequestId = null;
     notifyListeners();
 
@@ -58,6 +67,7 @@ class AppState extends ChangeNotifier {
       final res = await ApiService.requestZebraNumber(activeApiKey, range);
       if (res != null && res['meta']['code'] == 0) {
         currentNumber = res['data']['rows'][0]['number'];
+        _autoCopy(currentNumber); // AUTO COPY NOMOR
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
@@ -67,6 +77,7 @@ class AppState extends ChangeNotifier {
       if (res != null && res['meta']['code'] == 200) {
         currentNumber = res['data']['number'];
         _mkRequestId = res['data']['request_id'];
+        _autoCopy(currentNumber); // AUTO COPY NOMOR
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
@@ -85,7 +96,7 @@ class AppState extends ChangeNotifier {
           final latest = res['data']['rows'][0];
           if (latest['number'] == currentNumber) {
             _handleNewOtp(latest['message']);
-            timer.cancel(); // Stop jika sudah dapat
+            timer.cancel();
           }
         }
       } else {
@@ -94,7 +105,7 @@ class AppState extends ChangeNotifier {
         if (res != null && res['data'] != null && res['data']['results'].isNotEmpty) {
           final status = res['data']['results'][0];
           if (status['status'] == 'success' || status['status'] == 'multiple') {
-            _handleNewOtp(status['otp_code']);
+            _handleNewOtp(status['full_sms']);
             timer.cancel();
           }
         }
@@ -102,11 +113,22 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  void _handleNewOtp(String otp) {
-    currentOtp = otp;
+  void _handleNewOtp(String fullMessage) {
+    // LOGIKA REGEX UNTUK MENGAMBIL ANGKA OTP SAJA (4-8 digit)
+    // Contoh: "<#> 710642 is your Facebook code" -> Output: "710642"
+    RegExp regExp = RegExp(r'\b\d{4,8}\b');
+    Match? match = regExp.firstMatch(fullMessage);
+    String extractedOtp = match != null ? match.group(0)! : fullMessage;
+
+    currentOtp = extractedOtp;
+    currentFullSms = fullMessage;
+    
+    _autoCopy(extractedOtp); // AUTO COPY OTP MURNI
+
     liveLogs.insert(0, OtpLog(
       number: currentNumber,
-      otp: otp,
+      pureOtp: extractedOtp,
+      fullSms: fullMessage,
       server: selectedServer,
       time: DateTime.now().toString().substring(11, 19),
     ));
