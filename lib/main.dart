@@ -1,37 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart'; // Import ini
+import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'providers/app_state.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/overlay_window.dart';
 import 'utils/theme.dart';
 
-void main() async {
-  // Wajib dipanggil jika ada operasi async (await) sebelum runApp
-  WidgetsFlutterBinding.ensureInitialized(); 
+// Entry point untuk Floating Window
+@pragma("vm:entry-point")
+void overlayMain() {
+  runApp(const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: OverlayWindow(),
+  ));
+}
 
-  // 1. CEK IZIN OVERLAY SAAT APLIKASI DIBUKA
-  bool hasOverlayPermission = await FlutterOverlayWindow.isPermissionGranted();
-  
-  // (Opsional) Kamu bisa menyimpan status ini ke dalam Provider atau variabel global
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FlutterOverlayWindow.isPermissionGranted();
   
   runApp(
     ChangeNotifierProvider(
-      // Masukkan status izin ke dalam Provider agar bisa diakses di halaman mana pun
-      create: (_) => AppState(hasOverlayPermission: hasOverlayPermission), 
-      child: const VynoraSmsApp(),
+      create: (_) => AppState(),
+      child: const VynoraApp(),
     ),
   );
 }
 
-class VynoraSmsApp extends StatelessWidget {
-  const VynoraSmsApp({super.key});
+class VynoraApp extends StatelessWidget {
+  const VynoraApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Vynora SMS',
       debugShowCheckedModeBanner: false,
-      theme: VynoraTheme.darkTheme, // Panggil tema dari folder utils
+      theme: VynoraTheme.darkTheme,
       home: const DashboardScreen(),
     );
   }
