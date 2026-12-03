@@ -59,9 +59,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ],
                     ),
+                    
+                    // DROPDOWN PLATFORM BARU
+                    if (appState.selectedServer == 'ZebraSMS' && appState.platforms.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12.0),
+                        child: DropdownButtonFormField<String>(
+                          value: appState.selectedPlatform,
+                          decoration: const InputDecoration(labelText: "Pilih Platform", contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 5)),
+                          dropdownColor: const Color(0xFF2C2C44),
+                          items: appState.platforms.map((p) {
+                            return DropdownMenuItem<String>(
+                              value: p['sender'].toString(),
+                              child: Text("${p['sender']} (${p['ranges'][0]})"),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              final p = appState.platforms.firstWhere((element) => element['sender'] == val);
+                              appState.setPlatform(val, p['ranges'][0]);
+                            }
+                          },
+                        ),
+                      ),
+
                     TextField(
                       controller: _rangeController,
-                      decoration: const InputDecoration(labelText: "Custom Range (e.g. 23762XXX)"),
+                      decoration: const InputDecoration(labelText: "Atau Custom Range (e.g. 23762XXX)"),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
@@ -74,7 +98,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
-            // CARD NOMOR & OTP
+            // CARD NOMOR & OTP (Sama seperti sebelumnya)
             Card(
               color: const Color(0xFF3D1C5A),
               child: Padding(
@@ -122,20 +146,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ElevatedButton(
                           onPressed: () async {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
-                              // Kirim data ke floating window
-                              await FlutterOverlayWindow.shareData({
-                                "number": appState.currentNumber,
-                                "otp": appState.currentOtp
-                              });
-                              
-                              // Jika belum muncul, tampilkan
                               if (!await FlutterOverlayWindow.isActive()) {
-                                FlutterOverlayWindow.showOverlay(
-                                  height: 250, width: 350,
+                                await FlutterOverlayWindow.showOverlay(
+                                  height: 450, // Ukuran diperbesar mirip Zebra
+                                  width: 350,
                                   enableDrag: true,
-                                  overlayTitle: "Vynora SMS",
-                                  overlayContent: "Floating OTP",
+                                  overlayTitle: "Vynora OTP",
+                                  overlayContent: "Floating Window",
+                                  flag: OverlayFlag.defaultFlag,
+                                  visibility: NotificationVisibility.visibilityPublic,
+                                  positionGravity: PositionGravity.auto,
+                                  startPosition: const OverlayPosition(0, 0),
                                 );
+                              } else {
+                                await FlutterOverlayWindow.closeOverlay();
                               }
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Izin overlay belum diberikan!")));
@@ -151,7 +175,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
-            // LIVE LOGS YANG SUDAH DIRAPIKAN
+            // LIVE LOGS
             const Text("LIVE LOGS", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Expanded(
