@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import '../providers/app_state.dart';
@@ -72,19 +73,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            
+            // CARD NOMOR & OTP
             Card(
               color: const Color(0xFF3D1C5A),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
-                    const Text("YOUR NUMBER", style: TextStyle(color: Colors.grey)),
-                    const SizedBox(height: 8),
-                    Text(appState.currentNumber, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    const Text("YOUR NUMBER", style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(appState.currentNumber, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.copy, size: 18, color: Colors.grey),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: appState.currentNumber));
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Nomor berhasil di-copy!")));
+                          },
+                        )
+                      ],
+                    ),
                     const SizedBox(height: 16),
-                    const Text("VERIFICATION CODE", style: TextStyle(color: Colors.grey)),
-                    const SizedBox(height: 8),
-                    Text(appState.currentOtp, style: const TextStyle(fontSize: 18, color: Colors.greenAccent, fontStyle: FontStyle.italic)),
+                    const Text("VERIFICATION CODE", style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text(appState.currentOtp, style: const TextStyle(fontSize: 28, color: Colors.greenAccent, fontWeight: FontWeight.bold)),
+                    if (appState.currentFullSms.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(appState.currentFullSms, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                    ],
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -92,17 +112,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ElevatedButton.icon(
                           icon: const Icon(Icons.copy, size: 16),
                           label: const Text("Copy OTP"),
-                          onPressed: () {},
+                          onPressed: () {
+                            if (appState.currentOtp != 'Waiting for SMS...') {
+                              Clipboard.setData(ClipboardData(text: appState.currentOtp));
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("OTP berhasil di-copy!")));
+                            }
+                          },
                         ),
                         ElevatedButton(
                           onPressed: () async {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
-                              FlutterOverlayWindow.showOverlay(
-                                height: 200, width: 300,
-                                enableDrag: true,
-                                overlayTitle: "Vynora SMS",
-                                overlayContent: "Floating OTP",
-                              );
+                              // Kirim data ke floating window
+                              await FlutterOverlayWindow.shareData({
+                                "number": appState.currentNumber,
+                                "otp": appState.currentOtp
+                              });
+                              
+                              // Jika belum muncul, tampilkan
+                              if (!await FlutterOverlayWindow.isActive()) {
+                                FlutterOverlayWindow.showOverlay(
+                                  height: 250, width: 350,
+                                  enableDrag: true,
+                                  overlayTitle: "Vynora SMS",
+                                  overlayContent: "Floating OTP",
+                                );
+                              }
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Izin overlay belum diberikan!")));
                             }
@@ -116,16 +150,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text("LIVE LOGS", style: TextStyle(color: Colors.grey)),
+            
+            // LIVE LOGS YANG SUDAH DIRAPIKAN
+            const Text("LIVE LOGS", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
             Expanded(
-              child: ListView.builder(
+              child: appState.liveLogs.isEmpty 
+              ? const Center(child: Text("Belum ada riwayat OTP", style: TextStyle(color: Colors.grey)))
+              : ListView.builder(
                 itemCount: appState.liveLogs.length,
                 itemBuilder: (context, index) {
                   final log = appState.liveLogs[index];
-                  return ListTile(
-                    title: Text(log.number),
-                    subtitle: Text("${log.server} • ${log.time}"),
-                    trailing: Text(log.otp, style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold)),
+                  return Card(
+                    color: const Color(0xFF2C2C44),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      title: Text(log.number, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text("${log.server} • ${log.time}", style: const TextStyle(fontSize: 12)),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(log.pureOtp, style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 18)),
+                          const Text("OTP", style: TextStyle(color: Colors.grey, fontSize: 10)),
+                        ],
+                      ),
+                    ),
                   );
                 },
               ),
