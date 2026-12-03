@@ -5,8 +5,8 @@ plugins {
 }
 
 android {
-    namespace = "com.example.vynora_sms" 
-    compileSdk = flutter.compileSdkVersion
+    namespace = "com.example.vynora_sms"
+    compileSdk = 34
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -20,15 +20,14 @@ android {
 
     defaultConfig {
         applicationId = "com.example.vynora_sms"
-        minSdk = 21 // WAJIB minimal 21 untuk fitur Floating Window
-        targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        minSdk = 21
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
     }
 
     buildTypes {
         release {
-            // Tanda tangan debug agar GitHub Actions bisa langsung mem-build APK tanpa setup keystore
             signingConfig = signingConfigs.debug
         }
     }
