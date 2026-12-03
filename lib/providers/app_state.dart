@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // Untuk fitur Clipboard
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import '../models/otp_log.dart';
 import '../services/api_service.dart';
 import '../utils/constants.dart';
@@ -17,6 +18,11 @@ class AppState extends ChangeNotifier {
   bool isLoading = false;
   List<OtpLog> liveLogs = [];
 
+  // State untuk Platform
+  List<Map<String, dynamic>> platforms = [];
+  String selectedPlatform = '';
+  String selectedRange = '';
+
   Timer? _pollingTimer;
   int? _mkRequestId;
 
@@ -30,6 +36,7 @@ class AppState extends ChangeNotifier {
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
     customApiKey = prefs.getString('customApiKey') ?? '';
     notifyListeners();
+    fetchPlatforms(); // Tarik platform saat pertama buka
   }
 
   void updateSettings(String server, bool isCustom, String apiKey) async {
@@ -41,6 +48,7 @@ class AppState extends ChangeNotifier {
     await prefs.setBool('useCustomApi', isCustom);
     await prefs.setString('customApiKey', apiKey);
     notifyListeners();
+    fetchPlatforms();
   }
 
   String get activeApiKey {
@@ -48,42 +56,79 @@ class AppState extends ChangeNotifier {
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
-  // FUNGSI AUTO COPY
-  void _autoCopy(String text) {
-    Clipboard.setData(ClipboardData(text: text));
-    // Notifikasi getar (opsional, jika di HP)
-    // HapticFeedback.mediumImpact();
+  // FUNGSI TARIK PLATFORM ZEBRA
+  void fetchPlatforms() async {
+    if (selectedServer == 'ZebraSMS') {
+      final res = await ApiService.getZebraLiveAccess(activeApiKey);
+      if (res != null && res['meta']['code'] == 0) {
+        platforms = List<Map<String, dynamic>>.from(res['data']['rows']);
+        if (platforms.isNotEmpty) {
+          selectedPlatform = platforms[0]['sender'];
+          selectedRange = platforms[0]['ranges'][0]; // Ambil range pertama dari platform
+        }
+        notifyListeners();
+      }
+    }
   }
 
-  void requestNumber(String range) async {
+  void setPlatform(String platform, String range) {
+    selectedPlatform = platform;
+    selectedRange = range;
+    notifyListeners();
+  }
+
+  void _autoCopy(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+  }
+
+  // KIRIM DATA KE FLOATING WINDOW
+  void _updateOverlay() async {
+    if (await FlutterOverlayWindow.isActive()) {
+      FlutterOverlayWindow.shareData({
+        "number": currentNumber,
+        "otp": currentOtp,
+        "fullSms": currentFullSms,
+        "platform": selectedPlatform
+      });
+    }
+  }
+
+  void requestNumber(String customRange) async {
     isLoading = true;
     currentNumber = 'Meminta nomor...';
     currentOtp = 'Waiting for SMS...';
     currentFullSms = '';
+    _updateOverlay();
     _mkRequestId = null;
     notifyListeners();
 
+    // Jika pakai Zebra, utamakan range dari platform yang dipilih. Jika tidak ada, pakai custom.
+    String rangeToUse = (selectedServer == 'ZebraSMS' && selectedRange.isNotEmpty) 
+        ? selectedRange 
+        : customRange;
+
     if (selectedServer == 'ZebraSMS') {
-      final res = await ApiService.requestZebraNumber(activeApiKey, range);
+      final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
       if (res != null && res['meta']['code'] == 0) {
         currentNumber = res['data']['rows'][0]['number'];
-        _autoCopy(currentNumber); // AUTO COPY NOMOR
+        _autoCopy(currentNumber);
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
       }
     } else {
-      final res = await ApiService.requestMkNumber(activeApiKey, range);
+      final res = await ApiService.requestMkNumber(activeApiKey, rangeToUse);
       if (res != null && res['meta']['code'] == 200) {
         currentNumber = res['data']['number'];
         _mkRequestId = res['data']['request_id'];
-        _autoCopy(currentNumber); // AUTO COPY NOMOR
+        _autoCopy(currentNumber);
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
       }
     }
     isLoading = false;
+    _updateOverlay();
     notifyListeners();
   }
 
@@ -114,8 +159,6 @@ class AppState extends ChangeNotifier {
   }
 
   void _handleNewOtp(String fullMessage) {
-    // LOGIKA REGEX UNTUK MENGAMBIL ANGKA OTP SAJA (4-8 digit)
-    // Contoh: "<#> 710642 is your Facebook code" -> Output: "710642"
     RegExp regExp = RegExp(r'\b\d{4,8}\b');
     Match? match = regExp.firstMatch(fullMessage);
     String extractedOtp = match != null ? match.group(0)! : fullMessage;
@@ -123,7 +166,7 @@ class AppState extends ChangeNotifier {
     currentOtp = extractedOtp;
     currentFullSms = fullMessage;
     
-    _autoCopy(extractedOtp); // AUTO COPY OTP MURNI
+    _autoCopy(extractedOtp);
 
     liveLogs.insert(0, OtpLog(
       number: currentNumber,
@@ -132,6 +175,8 @@ class AppState extends ChangeNotifier {
       server: selectedServer,
       time: DateTime.now().toString().substring(11, 19),
     ));
+    
+    _updateOverlay(); // Kirim OTP ke Floating Window
     notifyListeners();
   }
 
