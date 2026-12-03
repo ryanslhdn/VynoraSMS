@@ -1,0 +1,19 @@
+name: vynora_sms
+description: SMS Panel Collection Hub
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  provider: ^6.1.2
+  shared_preferences: ^2.2.2 # Hanya untuk simpan API Key user, bukan database nomor
+  flutter_overlay_window: ^0.4.5 # Untuk fitur jendela melayang
+  cupertino_icons: ^1.0.6
+
+flutter:
+  uses-material-design: true
