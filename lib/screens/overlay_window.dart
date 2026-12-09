@@ -25,6 +25,9 @@ class _OverlayWindowState extends State<OverlayWindow> {
   final TextEditingController _rangeController = TextEditingController();
   Timer? _pollingTimer;
   Offset _position = Offset.zero;
+  
+  // Variabel untuk Throttle Drag (Mencegah Getar)
+  DateTime _lastDragUpdate = DateTime.now();
 
   // State untuk feedback Copy
   String? _copiedIndicator; 
@@ -49,10 +52,16 @@ class _OverlayWindowState extends State<OverlayWindow> {
     });
   }
 
-  // FUNGSI DRAG (Bebas getar karena library 1.0.2)
+  // FUNGSI DRAG DENGAN THROTTLE (ANTI GETAR)
   void _onDragUpdate(DragUpdateDetails details) {
     _position += details.delta;
-    FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx, _position.dy));
+    final now = DateTime.now();
+    
+    // Hanya kirim perintah ke Android setiap 16ms (setara 60fps)
+    if (now.difference(_lastDragUpdate).inMilliseconds >= 16) {
+      _lastDragUpdate = now;
+      FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx, _position.dy));
+    }
   }
 
   String get _apiKey => _server == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
@@ -174,7 +183,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
       _fullSms = fullMsg;
     });
     _copyToClipboard(extractedOtp, 'otp'); // Auto copy OTP
-    HapticFeedback.heavyImpact(); // Getar HANYA saat OTP masuk
+    HapticFeedback.heavyImpact(); 
   }
 
   Future<void> _copyToClipboard(String text, String type) async {
@@ -225,223 +234,229 @@ class _OverlayWindowState extends State<OverlayWindow> {
 
   @override
   Widget build(BuildContext context) {
+    // KUNCI PERBAIKAN: Menggunakan SizedBox agar Flutter tidak memuai menutupi seluruh layar
     return Material(
       color: Colors.transparent,
-      child: Stack(
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF6134D6), Color(0xFF421C94)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      child: SizedBox(
+        width: 340, // Harus sama dengan width di dashboard_screen
+        height: 520, // Harus sama dengan height di dashboard_screen
+        child: Stack(
+          children: [
+            // UI UTAMA
+            Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF6134D6), Color(0xFF421C94)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white24, width: 1.5),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 15)],
               ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white24, width: 1.5),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 15)],
-            ),
-            child: Column(
-              children: [
-                // DRAG HANDLE
-                GestureDetector(
-                  onPanUpdate: _onDragUpdate,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: const BoxDecoration(
-                      color: Colors.white12,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.drag_indicator, color: Colors.white54, size: 16),
-                            SizedBox(width: 6),
-                            Text("VYNORA OTP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                          ],
-                        ),
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            _pollingTimer?.cancel();
-                            FlutterOverlayWindow.closeOverlay();
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
-                            child: const Icon(Icons.close, color: Colors.white, size: 14),
+              child: Column(
+                children: [
+                  // DRAG HANDLE
+                  GestureDetector(
+                    onPanUpdate: _onDragUpdate,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: const BoxDecoration(
+                        color: Colors.white12,
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.drag_indicator, color: Colors.white54, size: 16),
+                              SizedBox(width: 6),
+                              Text("VYNORA OTP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                            ],
                           ),
-                        ),
-                      ],
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _pollingTimer?.cancel();
+                              FlutterOverlayWindow.closeOverlay();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
+                              child: const Icon(Icons.close, color: Colors.white, size: 14),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
-                // KONTEN (Bisa di-scroll)
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.all(14.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // DROPDOWN SERVER
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
-                          child: DropdownButton<String>(
-                            value: _server,
-                            isExpanded: true,
-                            dropdownColor: const Color(0xFF421C94),
-                            underline: const SizedBox(),
-                            icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
-                            items: ['ZebraSMS', 'MKNetwork'].map((val) => DropdownMenuItem(value: val, child: Text(val))).toList(),
-                            onChanged: (val) {
-                              if (val != null && val != _server) {
-                                setState(() => _server = val);
-                                if (val == 'ZebraSMS') _fetchZebraPlatforms();
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-
-                        // DROPDOWN PLATFORM
-                        if (_server == 'ZebraSMS' && _platforms.isNotEmpty)
+                  // KONTEN (Bisa di-scroll)
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.all(14.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // DROPDOWN SERVER
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
                             decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
                             child: DropdownButton<String>(
-                              value: _platform.isNotEmpty ? _platform : null,
+                              value: _server,
                               isExpanded: true,
                               dropdownColor: const Color(0xFF421C94),
                               underline: const SizedBox(),
                               icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
                               style: const TextStyle(color: Colors.white, fontSize: 13),
-                              hint: const Text("Pilih Platform", style: TextStyle(color: Colors.white54, fontSize: 13)),
-                              items: _platforms.map((p) => DropdownMenuItem<String>(
-                                value: p['sender'].toString(),
-                                child: Text(p['sender'].toString()),
-                              )).toList(),
+                              items: ['ZebraSMS', 'MKNetwork'].map((val) => DropdownMenuItem(value: val, child: Text(val))).toList(),
                               onChanged: (val) {
-                                if (val != null) {
-                                  final p = _platforms.firstWhere((element) => element['sender'] == val);
-                                  setState(() {
-                                    _platform = val;
-                                    _range = p['ranges'][0];
-                                    _rangeController.text = _range;
-                                  });
+                                if (val != null && val != _server) {
+                                  setState(() => _server = val);
+                                  if (val == 'ZebraSMS') _fetchZebraPlatforms();
                                 }
                               },
                             ),
                           ),
-                        const SizedBox(height: 8),
+                          const SizedBox(height: 8),
 
-                        // INPUT RANGE
-                        TextField(
-                          controller: _rangeController,
-                          style: const TextStyle(color: Colors.white, fontSize: 13),
-                          cursorColor: Colors.white,
-                          decoration: InputDecoration(
-                            hintText: "Custom Range (e.g. 23762XXX)",
-                            hintStyle: const TextStyle(color: Colors.white54, fontSize: 12),
-                            filled: true,
-                            fillColor: Colors.white.withOpacity(0.1),
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // TOMBOL GET NUMBER
-                        SizedBox(
-                          width: double.infinity,
-                          height: 40,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF8E24AA),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          // DROPDOWN PLATFORM
+                          if (_server == 'ZebraSMS' && _platforms.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                              decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+                              child: DropdownButton<String>(
+                                value: _platform.isNotEmpty ? _platform : null,
+                                isExpanded: true,
+                                dropdownColor: const Color(0xFF421C94),
+                                underline: const SizedBox(),
+                                icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
+                                style: const TextStyle(color: Colors.white, fontSize: 13),
+                                hint: const Text("Pilih Platform", style: TextStyle(color: Colors.white54, fontSize: 13)),
+                                items: _platforms.map((p) => DropdownMenuItem<String>(
+                                  value: p['sender'].toString(),
+                                  child: Text(p['sender'].toString()),
+                                )).toList(),
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    final p = _platforms.firstWhere((element) => element['sender'] == val);
+                                    setState(() {
+                                      _platform = val;
+                                      _range = p['ranges'][0];
+                                      _rangeController.text = _range;
+                                    });
+                                  }
+                                },
+                              ),
                             ),
-                            onPressed: _isLoading ? null : _getNumber,
-                            child: _isLoading 
-                              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
-                              : const Text("GET NUMBER", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                          ),
-                        ),
-                        
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 10.0),
-                          child: Divider(color: Colors.white24, height: 1),
-                        ),
+                          const SizedBox(height: 8),
 
-                        // NOMOR
-                        const Text("YOUR NUMBER", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(child: Text(_number, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
-                            _buildCopyButton(_number, 'number'),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        
-                        // OTP
-                        const Text("VERIFICATION CODE", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(child: Text(_otp, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic))),
-                            _buildCopyButton(_otp, 'otp'),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        
-                        // FULL SMS
-                        Text(
-                          _fullSms.isNotEmpty ? _fullSms : "Waiting for SMS...",
-                          style: const TextStyle(color: Colors.white54, fontSize: 10),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 10),
+                          // INPUT RANGE
+                          TextField(
+                            controller: _rangeController,
+                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            cursorColor: Colors.white,
+                            decoration: InputDecoration(
+                              hintText: "Custom Range (e.g. 23762XXX)",
+                              hintStyle: const TextStyle(color: Colors.white54, fontSize: 12),
+                              filled: true,
+                              fillColor: Colors.white.withOpacity(0.1),
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // TOMBOL GET NUMBER
+                          SizedBox(
+                            width: double.infinity,
+                            height: 40,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF8E24AA),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: _isLoading ? null : _getNumber,
+                              child: _isLoading 
+                                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
+                                : const Text("GET NUMBER", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                            ),
+                          ),
+                          
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10.0),
+                            child: Divider(color: Colors.white24, height: 1),
+                          ),
+
+                          // NOMOR
+                          const Text("YOUR NUMBER", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(child: Text(_number, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+                              _buildCopyButton(_number, 'number'),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          
+                          // OTP
+                          const Text("VERIFICATION CODE", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(child: Text(_otp, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic))),
+                              _buildCopyButton(_otp, 'otp'),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          
+                          // FULL SMS
+                          Text(
+                            _fullSms.isNotEmpty ? _fullSms : "Waiting for SMS...",
+                            style: const TextStyle(color: Colors.white54, fontSize: 10),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // TOAST MELAYANG
+            if (_toastMessage != null)
+              Positioned(
+                bottom: 12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.black87,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.greenAccent, width: 1),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_circle, color: Colors.greenAccent, size: 14),
+                        const SizedBox(width: 6),
+                        Text(_toastMessage!, style: const TextStyle(color: Colors.white, fontSize: 11)),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          // TOAST MELAYANG
-          if (_toastMessage != null)
-            Positioned(
-              bottom: 12,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black87,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.greenAccent, width: 1),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.check_circle, color: Colors.greenAccent, size: 14),
-                      const SizedBox(width: 6),
-                      Text(_toastMessage!, style: const TextStyle(color: Colors.white, fontSize: 11)),
-                    ],
-                  ),
-                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
