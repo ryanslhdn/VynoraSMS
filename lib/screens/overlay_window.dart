@@ -20,7 +20,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
 
   final TextEditingController _rangeController = TextEditingController();
   
-  // Posisi untuk drag manual
   Offset _position = const Offset(0, 0);
 
   @override
@@ -54,7 +53,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
     await Clipboard.setData(ClipboardData(text: text));
   }
 
-  // Manual drag untuk pindahkan jendela
   void _onDragUpdate(DragUpdateDetails details) {
     _position += details.delta;
     FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx.toInt(), _position.dy.toInt()));
@@ -78,7 +76,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // ===== DRAG HANDLE (Hanya area ini yang bisa dipakai untuk menggeser jendela) =====
+            // DRAG HANDLE
             GestureDetector(
               onPanUpdate: _onDragUpdate,
               child: Container(
@@ -111,7 +109,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
               ),
             ),
 
-            // ===== KONTEN YANG BISA DI-SCROLL =====
+            // KONTEN
             Flexible(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -192,7 +190,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                     ),
                     const SizedBox(height: 12),
 
-                    // TOMBOL GET NUMBER
+                    // TOMBOL GET NUMBER (DIPERBAIKI)
                     SizedBox(
                       width: double.infinity,
                       height: 40,
@@ -203,6 +201,8 @@ class _OverlayWindowState extends State<OverlayWindow> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         onPressed: _isLoading ? null : () {
+                          // Set loading langsung di UI lokal agar user tahu tombolnya bekerja
+                          setState(() => _isLoading = true);
                           _sendAction({"type": "action", "action": "get_number", "range": _rangeController.text});
                         },
                         child: _isLoading 
