@@ -66,12 +66,13 @@ class ApiService {
     } catch (e) { return null; }
   }
 
-  static Future<Map<String, dynamic>?> checkMkStatus(String apiKey, int requestId) async {
+  // PERBAIKAN: Menerima List<int> untuk batch check
+  static Future<Map<String, dynamic>?> checkMkStatus(String apiKey, List<int> requestIds) async {
     try {
       final res = await http.post(
         Uri.parse('https://v1mknetwork.com/api/v3/public/check/status'),
         headers: {'mknetwork-key': apiKey.trim(), 'Content-Type': 'application/json'},
-        body: jsonEncode({'request_ids': [requestId]}),
+        body: jsonEncode({'request_ids': requestIds}),
       );
       return jsonDecode(res.body);
     } catch (e) { return null; }
@@ -101,7 +102,6 @@ class ApiService {
     }
   }
 
-  // Get user's Lamix numbers (paginated)
   static Future<Map<String, dynamic>?> getLamixNumbers(
     String token, {
     String? after,
@@ -126,7 +126,6 @@ class ApiService {
     }
   }
 
-  // Get user's Lamix ranges (for country names)
   static Future<Map<String, dynamic>?> getLamixRanges(String token) async {
     try {
       final uri = Uri.https('panel.lamix.org', '/api/v1/ranges');
