@@ -161,6 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  // ============ ZEBRA/MK API CARD ============
   Widget _buildApiCard(AppState appState, double padding, bool isSmall) {
     return Container(
       padding: EdgeInsets.all(padding),
@@ -273,7 +274,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
             const SizedBox(height: 12),
-            // FIX: Height 52 + padding override
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -311,7 +311,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  // ============ LAMIX CARD ============
   Widget _buildLamixCard(AppState appState, double padding, bool isSmall) {
+    final usingDefault = appState.usingDefaultLamix;
+
     return Container(
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
@@ -342,9 +345,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(color: VynoraTheme.textPrimary, fontSize: isSmall ? 15 : 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      "Required for Lamix SMS",
-                      style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11),
+                    Text(
+                      usingDefault ? "Using shared default token" : "Using your custom token",
+                      style: TextStyle(
+                        color: usingDefault ? const Color(0xFF4DD0E1) : VynoraTheme.success,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
@@ -367,19 +374,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Text(
-            "Lamix requires your own API token from panel.lamix.org. This is separate from Zebra/MK.",
-            style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11, height: 1.5),
+          const SizedBox(height: 14),
+
+          // Info box
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF00BCD4).withOpacity(0.08),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF00BCD4).withOpacity(0.2), width: 1),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline, color: Color(0xFF4DD0E1), size: 14),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    usingDefault
+                        ? "Lamix works out of the box with our shared token. If you want to use your own Lamix account data, paste your token below to override."
+                        : "Your own token is active. Clear the field to revert to Vynora's shared token.",
+                    style: const TextStyle(color: Color(0xFF4DD0E1), fontSize: 10, height: 1.5),
+                  ),
+                ),
+              ],
+            ),
           ),
+
           const SizedBox(height: 12),
+
+          // Label
+          const Text(
+            "OPTIONAL: YOUR OWN LAMIX TOKEN",
+            style: TextStyle(color: VynoraTheme.textMuted, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+          ),
+          const SizedBox(height: 8),
+
           TextField(
             controller: _lamixController,
-            style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontFamily: 'monospace'),
+            style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontFamily: 'monospace'),
             decoration: InputDecoration(
-              hintText: "Enter Lamix API Token",
-              hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 13),
-              prefixIcon: const Icon(Icons.vpn_key_outlined, color: VynoraTheme.textSecondary, size: 20),
+              hintText: usingDefault ? "Paste your token to override (optional)" : "Your custom Lamix token",
+              hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12),
+              prefixIcon: const Icon(Icons.vpn_key_outlined, color: VynoraTheme.textSecondary, size: 18),
               suffixIcon: _lamixController.text.isNotEmpty
                   ? GestureDetector(
                       onTap: () {
@@ -412,11 +449,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () {
                 _saveLamixNow();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("Lamix Token saved permanently"),
+                  SnackBar(
+                    content: Text(_lamixController.text.isEmpty
+                        ? "Reverted to Vynora's default Lamix token"
+                        : "Custom Lamix token saved"),
                     behavior: SnackBarBehavior.floating,
                     backgroundColor: VynoraTheme.success,
-                    duration: Duration(seconds: 2),
+                    duration: const Duration(seconds: 2),
                   ),
                 );
                 setState(() => _lamixJustSaved = true);
@@ -425,7 +464,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 });
               },
               icon: const Icon(Icons.save, size: 16),
-              label: const Text("Save Lamix Token", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              label: Text(
+                _lamixController.text.isEmpty ? "Use Default Token" : "Save Custom Token",
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
         ],
@@ -433,6 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  // ============ STATUS CARD ============
   Widget _buildStatusCard(AppState appState, double padding) {
     return Container(
       padding: EdgeInsets.all(padding),
@@ -471,18 +514,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : "Default API (from app)",
                   (_isCustom ? _keyController.text.isNotEmpty : true),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 _buildStatusRow(
                   "Lamix",
-                  _lamixController.text.isEmpty ? "Not set" : "${_maskKey(_lamixController.text)} (${_lamixController.text.length} chars)",
-                  _lamixController.text.isNotEmpty,
+                  appState.usingDefaultLamix
+                      ? "Shared default (Vynora)"
+                      : "${_maskKey(appState.lamixToken)} (${appState.lamixToken.length} chars)",
+                  true,
                 ),
               ],
             ),
           ),
           const SizedBox(height: 8),
           const Text(
-            "All tokens are stored permanently on this device. You don't need to re-enter after closing the app.",
+            "All tokens stored permanently on this device. Nothing lost after closing the app.",
             style: TextStyle(color: VynoraTheme.textMuted, fontSize: 10, height: 1.5),
           ),
         ],
@@ -515,6 +560,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return '${key.substring(0, 6)}••••${key.substring(key.length - 4)}';
   }
 
+  // ============ INFO CARD ============
   Widget _buildInfoCard(double padding) {
     return Container(
       padding: EdgeInsets.all(padding),
@@ -540,7 +586,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Text(
             "• ZebraSMS: api.zebrasms.com → Developer API\n"
             "• MKNetwork: v1mknetwork.com → API Access\n"
-            "• LamixSMS: panel.lamix.org → REST API",
+            "• Lamix: panel.lamix.org → REST API (optional, default is provided)",
             style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, height: 1.6),
           ),
         ],
