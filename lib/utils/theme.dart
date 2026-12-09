@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class VynoraTheme {
-  // Colors
   static const Color bgDark = Color(0xFF0A0612);
   static const Color bgCard = Color(0xFF16102A);
   static const Color bgCardLight = Color(0xFF221840);
@@ -60,7 +59,8 @@ class VynoraTheme {
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         ),
       ),
-      textFieldDecorationTheme: const InputDecorationTheme(
+      // PERBAIKAN: textFieldDecorationTheme -> inputDecorationTheme
+      inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: bgCardLight,
         border: OutlineInputBorder(
