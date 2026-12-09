@@ -39,7 +39,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ... Card input server & platform (sama seperti sebelumnya)
             Card(
               color: const Color(0xFF2C2C44),
               child: Padding(
@@ -98,7 +97,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
-            // ... Card nomor & OTP (sama seperti sebelumnya)
             Card(
               color: const Color(0xFF3D1C5A),
               child: Padding(
@@ -147,15 +145,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onPressed: () async {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
                               if (!await FlutterOverlayWindow.isActive()) {
+                                // UKURAN DIPERBESAR AGAR SEMUA KONTEN MUAT TANPA SCROLL
                                 await FlutterOverlayWindow.showOverlay(
-                                  height: 480, 
-                                  width: 320,
+                                  height: 550, 
+                                  width: 330,
                                   enableDrag: true,
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
-                                  // ====== PERBAIKAN: GUNAKAN focusPointer ======
                                   flag: OverlayFlag.focusPointer, 
-                                  // =============================================
                                   visibility: NotificationVisibility.visibilityPublic,
                                   positionGravity: PositionGravity.auto,
                                   startPosition: const OverlayPosition(0, 0),
@@ -180,7 +177,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
-            // ... Live Logs (sama seperti sebelumnya)
             const Text("LIVE LOGS", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Expanded(
