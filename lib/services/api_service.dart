@@ -38,34 +38,44 @@ class ApiService {
     } catch (e) { return null; }
   }
 
-  // --- MK NETWORK (with debug) ---
+  // --- MK NETWORK: Defensive parsing + raw body preserved ---
   static Future<Map<String, dynamic>?> getMkAccessList(String apiKey) async {
     try {
-      final url = 'https://v1mknetwork.com/api/v3/public/access_list?limit=100';
-      debugPrint('MK AccessList URL: $url');
-      debugPrint('MK AccessList Key: ${apiKey.substring(0, apiKey.length > 8 ? 8 : apiKey.length)}...');
-      
+      // NO limit param — let API use default (avoid potential API bug)
+      final url = 'https://v1mknetwork.com/api/v3/public/access_list';
+      debugPrint('MK URL: $url');
+
       final res = await http.get(
         Uri.parse(url),
-        headers: {'mknetwork-key': apiKey},
+        headers: {
+          'mknetwork-key': apiKey.trim(),
+          'Accept': 'application/json',
+        },
       );
-      
-      debugPrint('MK AccessList Status: ${res.statusCode}');
-      debugPrint('MK AccessList Body: ${res.body.length > 300 ? res.body.substring(0, 300) : res.body}');
-      
-      if (res.statusCode == 200) {
-        return jsonDecode(res.body);
-      }
-      
-      // If not 200, still try to parse for error message
+
+      debugPrint('MK Status: ${res.statusCode}');
+      debugPrint('MK Body (first 800 chars): ${res.body.length > 800 ? res.body.substring(0, 800) : res.body}');
+
+      Map<String, dynamic> parsed;
       try {
-        return jsonDecode(res.body);
-      } catch (_) {
-        return {'meta': {'code': res.statusCode}, 'message': 'HTTP ${res.statusCode}'};
+        final decoded = jsonDecode(res.body);
+        parsed = (decoded is Map<String, dynamic>) ? decoded : {'_raw_decoded': decoded};
+      } catch (e) {
+        parsed = {'meta': {'code': -2}, 'message': 'Non-JSON response'};
       }
+
+      // Attach raw body + status for debug
+      parsed['_raw_body'] = res.body;
+      parsed['_status_code'] = res.statusCode;
+      return parsed;
     } catch (e) {
-      debugPrint('MK AccessList exception: $e');
-      return {'meta': {'code': -1}, 'message': 'Network error: $e'};
+      debugPrint('MK exception: $e');
+      return {
+        'meta': {'code': -1},
+        'message': 'Exception: $e',
+        '_raw_body': e.toString(),
+        '_status_code': 0,
+      };
     }
   }
 
@@ -73,7 +83,10 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('https://v1mknetwork.com/api/v3/public/getnum/number'),
-        headers: {'mknetwork-key': apiKey, 'Content-Type': 'application/json'},
+        headers: {
+          'mknetwork-key': apiKey.trim(),
+          'Content-Type': 'application/json',
+        },
         body: jsonEncode({'range': range}),
       );
       return jsonDecode(res.body);
@@ -84,7 +97,10 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('https://v1mknetwork.com/api/v3/public/check/status'),
-        headers: {'mknetwork-key': apiKey, 'Content-Type': 'application/json'},
+        headers: {
+          'mknetwork-key': apiKey.trim(),
+          'Content-Type': 'application/json',
+        },
         body: jsonEncode({'request_ids': [requestId]}),
       );
       return jsonDecode(res.body);
