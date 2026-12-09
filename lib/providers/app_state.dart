@@ -30,7 +30,7 @@ class AppState extends ChangeNotifier {
   String mkError = '';
 
   // LAMIX
-  String lamixToken = '';
+  String lamixToken = ''; // custom (opsional)
   String lamixNumber = '';
   bool isLamixMonitoring = false;
   DateTime? lamixLastCheck;
@@ -43,7 +43,6 @@ class AppState extends ChangeNotifier {
   int lamixImportProgress = 0;
 
   String lamixFilterCountry = '';
-  String lamixFilterService = '';
 
   Timer? _pollingTimer;
   Timer? _lamixPollingTimer;
@@ -104,7 +103,7 @@ class AppState extends ChangeNotifier {
       startPolling();
     }
 
-    if (selectedServer == 'LamixSMS' && isLamixMonitoring && lamixToken.isNotEmpty && lamixNumber.isNotEmpty) {
+    if (selectedServer == 'LamixSMS' && isLamixMonitoring && lamixNumber.isNotEmpty) {
       _resumeLamix();
     }
   }
@@ -160,11 +159,16 @@ class AppState extends ChangeNotifier {
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
-  String get lamixApiKey => lamixToken.trim();
+  // FALLBACK KE DEFAULT LAMIX KEY
+  String get lamixApiKey {
+    if (lamixToken.isNotEmpty) return lamixToken.trim();
+    return AppConstants.defaultLamixApiKey;
+  }
 
-  // === LAMIX: Get Random Candidates ===
+  bool get usingDefaultLamix => lamixToken.trim().isEmpty;
+
+  // === LAMIX: Random Candidates ===
   List<LamixNumber> getRandomCandidates(int count) {
-    // Filter dulu, exclude number yang sedang dimonitor
     final filtered = getFilteredPool().where((n) => n.number != lamixNumber).toList();
     if (filtered.isEmpty) return [];
     filtered.shuffle(Random());
@@ -173,8 +177,8 @@ class AppState extends ChangeNotifier {
 
   // === LAMIX: Import ===
   Future<void> importLamixNumbers() async {
-    if (lamixToken.isEmpty) {
-      lamixImportError = 'Lamix API token required. Set in Settings.';
+    if (lamixApiKey.isEmpty) {
+      lamixImportError = 'No Lamix API available. Set token in Settings.';
       notifyListeners();
       return;
     }
@@ -213,7 +217,7 @@ class AppState extends ChangeNotifier {
         if (code == 403) {
           lamixImportError = 'Extended API not enabled on your Lamix account.';
         } else if (code == 401) {
-          lamixImportError = 'Invalid token. Check your Lamix API token.';
+          lamixImportError = 'Invalid token. Please set your own token in Settings.';
         } else if (code == 429) {
           lamixImportError = 'Rate limit. Wait a moment then retry.';
         } else {
@@ -273,19 +277,10 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
-  void updateLamixNumberTags(String number, List<String> services) {
-    final idx = lamixPool.indexWhere((e) => e.number == number);
-    if (idx >= 0) {
-      lamixPool[idx].services = services;
-      notifyListeners();
-      _saveSession();
-    }
-  }
-
+  // COUNTRY ONLY (Service filter dihapus)
   List<LamixNumber> getFilteredPool() {
     return lamixPool.where((n) {
       if (lamixFilterCountry.isNotEmpty && n.country != lamixFilterCountry) return false;
-      if (lamixFilterService.isNotEmpty && !n.services.contains(lamixFilterService)) return false;
       return true;
     }).toList();
   }
@@ -299,28 +294,13 @@ class AppState extends ChangeNotifier {
     return list;
   }
 
-  List<String> get allServices {
-    final set = <String>{};
-    for (var n in lamixPool) {
-      set.addAll(n.services);
-    }
-    final list = set.toList()..sort();
-    return list;
-  }
-
   void setLamixFilterCountry(String c) {
     lamixFilterCountry = c;
     notifyListeners();
   }
 
-  void setLamixFilterService(String s) {
-    lamixFilterService = s;
-    notifyListeners();
-  }
-
   void clearLamixFilters() {
     lamixFilterCountry = '';
-    lamixFilterService = '';
     notifyListeners();
   }
 
@@ -330,6 +310,7 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
+  // === ZEBRA/MK FETCH ===
   Future<void> fetchPlatforms() async {
     if (selectedServer == 'LamixSMS') { notifyListeners(); return; }
     
@@ -479,11 +460,6 @@ class AppState extends ChangeNotifier {
   }
 
   void monitorLamixNumber(LamixNumber ln) async {
-    if (lamixToken.isEmpty) {
-      lamixError = 'Lamix API token required. Set in Settings.';
-      notifyListeners();
-      return;
-    }
     lamixNumber = ln.number;
     lamixError = '';
     isLamixMonitoring = true;
@@ -525,7 +501,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _pollLamix() async {
     if (!isLamixMonitoring) return;
-    if (lamixToken.isEmpty || lamixNumber.isEmpty) return;
+    if (lamixNumber.isEmpty) return;
     final res = await ApiService.getLamixMessages(lamixApiKey, lamixNumber, limit: 20);
     if (res == null) return;
     if (res['_error'] == true) {
@@ -539,14 +515,6 @@ class AppState extends ChangeNotifier {
         final key = '${rec['time']}|${rec['content']}';
         if (!_lamixSeenMsg.contains(key)) {
           _lamixSeenMsg.add(key);
-          final sender = rec['cli']?.toString() ?? '';
-          if (sender.isNotEmpty) {
-            final idx = lamixPool.indexWhere((e) => e.number == lamixNumber);
-            if (idx >= 0 && !lamixPool[idx].services.contains(sender)) {
-              lamixPool[idx].services.add(sender);
-              _saveSession();
-            }
-          }
           _handleNewOtp(rec['content']?.toString() ?? '', sourceServer: 'LamixSMS', customNumber: rec['number']?.toString());
         }
       }
