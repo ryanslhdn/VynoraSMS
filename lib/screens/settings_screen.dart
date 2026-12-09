@@ -12,35 +12,43 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _keyController;
+  late TextEditingController _lamixController;
   late bool _isCustom;
   Timer? _debounce;
+  Timer? _lamixDebounce;
   bool _justSaved = false;
+  bool _lamixJustSaved = false;
 
   @override
   void initState() {
     super.initState();
     final appState = Provider.of<AppState>(context, listen: false);
     _keyController = TextEditingController(text: appState.customApiKey);
+    _lamixController = TextEditingController(text: appState.lamixToken);
     _isCustom = appState.useCustomApi;
   }
 
   @override
   void dispose() {
-    // Save terakhir sebelum keluar (safety)
     _saveNow();
+    _saveLamixNow();
     _debounce?.cancel();
+    _lamixDebounce?.cancel();
     _keyController.dispose();
+    _lamixController.dispose();
     super.dispose();
   }
 
   void _saveNow() {
     if (!mounted) return;
     final appState = Provider.of<AppState>(context, listen: false);
-    appState.updateSettings(
-      appState.selectedServer,
-      _isCustom,
-      _keyController.text.trim(),
-    );
+    appState.updateSettings(appState.selectedServer, _isCustom, _keyController.text.trim());
+  }
+
+  void _saveLamixNow() {
+    if (!mounted) return;
+    final appState = Provider.of<AppState>(context, listen: false);
+    appState.updateLamixToken(_lamixController.text.trim());
   }
 
   void _scheduleSave() {
@@ -51,6 +59,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
         setState(() => _justSaved = true);
         Future.delayed(const Duration(seconds: 1), () {
           if (mounted) setState(() => _justSaved = false);
+        });
+      }
+    });
+  }
+
+  void _scheduleLamixSave() {
+    _lamixDebounce?.cancel();
+    _lamixDebounce = Timer(const Duration(milliseconds: 400), () {
+      _saveLamixNow();
+      if (mounted) {
+        setState(() => _lamixJustSaved = true);
+        Future.delayed(const Duration(seconds: 1), () {
+          if (mounted) setState(() => _lamixJustSaved = false);
         });
       }
     });
@@ -79,7 +100,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // Custom top bar
               Padding(
                 padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 8),
                 child: Row(
@@ -88,6 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
                         _saveNow();
+                        _saveLamixNow();
                         Navigator.pop(context);
                       },
                       child: Container(
@@ -120,6 +141,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _buildApiCard(appState, cardPadding, isSmall),
+                          const SizedBox(height: 16),
+                          _buildLamixCard(appState, cardPadding, isSmall),
                           const SizedBox(height: 16),
                           _buildStatusCard(appState, cardPadding),
                           const SizedBox(height: 16),
@@ -165,12 +188,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "API Configuration",
+                      "Zebra / MK API",
                       style: TextStyle(color: VynoraTheme.textPrimary, fontSize: isSmall ? 15 : 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      "Configure your API access",
+                      "Optional custom key",
                       style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11),
                     ),
                   ],
@@ -194,7 +217,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Row(
             children: [
               const Expanded(
@@ -225,12 +248,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           if (_isCustom) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             TextField(
               controller: _keyController,
               style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontFamily: 'monospace'),
               decoration: InputDecoration(
-                hintText: "Enter your API Key",
+                hintText: "Enter API Key for Zebra / MK",
                 hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 13),
                 prefixIcon: const Icon(Icons.vpn_key_outlined, color: VynoraTheme.textSecondary, size: 20),
                 suffixIcon: _keyController.text.isNotEmpty
@@ -250,9 +273,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
             const SizedBox(height: 12),
+            // FIX: Height 52 + padding override
             SizedBox(
               width: double.infinity,
-              height: 44,
+              height: 52,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: VynoraTheme.primary.withOpacity(0.15),
@@ -260,6 +284,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   side: BorderSide(color: VynoraTheme.primary.withOpacity(0.3), width: 1),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 ),
                 onPressed: () {
                   _saveNow();
@@ -277,10 +302,132 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   });
                 },
                 icon: const Icon(Icons.save, size: 16),
-                label: const Text("Save API Key", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                label: const Text("Save API Key", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLamixCard(AppState appState, double padding, bool isSmall) {
+    return Container(
+      padding: EdgeInsets.all(padding),
+      decoration: BoxDecoration(
+        color: VynoraTheme.bgCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF00BCD4).withOpacity(0.3), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF00BCD4), Color(0xFF0097A7)]),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.terminal, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Lamix API",
+                      style: TextStyle(color: VynoraTheme.textPrimary, fontSize: isSmall ? 15 : 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      "Required for Lamix SMS",
+                      style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              if (_lamixJustSaved)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: VynoraTheme.success.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.check_circle, color: VynoraTheme.success, size: 12),
+                      SizedBox(width: 4),
+                      Text("Saved", style: TextStyle(color: VynoraTheme.success, fontSize: 10, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            "Lamix requires your own API token from panel.lamix.org. This is separate from Zebra/MK.",
+            style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11, height: 1.5),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _lamixController,
+            style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontFamily: 'monospace'),
+            decoration: InputDecoration(
+              hintText: "Enter Lamix API Token",
+              hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 13),
+              prefixIcon: const Icon(Icons.vpn_key_outlined, color: VynoraTheme.textSecondary, size: 20),
+              suffixIcon: _lamixController.text.isNotEmpty
+                  ? GestureDetector(
+                      onTap: () {
+                        _lamixController.clear();
+                        _saveLamixNow();
+                        setState(() {});
+                      },
+                      child: const Icon(Icons.close, color: VynoraTheme.textSecondary, size: 18),
+                    )
+                  : null,
+            ),
+            onChanged: (_) {
+              setState(() {});
+              _scheduleLamixSave();
+            },
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF00BCD4).withOpacity(0.15),
+                foregroundColor: const Color(0xFF4DD0E1),
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                side: BorderSide(color: const Color(0xFF00BCD4).withOpacity(0.3), width: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              ),
+              onPressed: () {
+                _saveLamixNow();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Lamix Token saved permanently"),
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: VynoraTheme.success,
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+                setState(() => _lamixJustSaved = true);
+                Future.delayed(const Duration(seconds: 1), () {
+                  if (mounted) setState(() => _lamixJustSaved = false);
+                });
+              },
+              icon: const Icon(Icons.save, size: 16),
+              label: const Text("Save Lamix Token", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            ),
+          ),
         ],
       ),
     );
@@ -302,7 +449,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Icon(Icons.info_outline, color: VynoraTheme.primaryLight, size: 18),
               SizedBox(width: 8),
               Text(
-                "Active API Key",
+                "Active API Status",
                 style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ],
@@ -315,44 +462,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: VynoraTheme.border, width: 1),
             ),
-            child: Row(
+            child: Column(
               children: [
-                Icon(
-                  _isCustom ? Icons.person : Icons.business,
-                  color: VynoraTheme.success,
-                  size: 16,
+                _buildStatusRow(
+                  "Zebra / MK",
+                  _isCustom
+                      ? (_keyController.text.isEmpty ? "Not set" : "${_maskKey(_keyController.text)} (${_keyController.text.length} chars)")
+                      : "Default API (from app)",
+                  (_isCustom ? _keyController.text.isNotEmpty : true),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _isCustom
-                        ? (appState.customApiKey.isEmpty
-                            ? "Not set yet"
-                            : "${_maskKey(appState.customApiKey)} (${appState.customApiKey.length} chars)")
-                        : "Default API (from app)",
-                    style: const TextStyle(
-                      color: VynoraTheme.textSecondary,
-                      fontSize: 12,
-                      fontFamily: 'monospace',
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Icon(
-                  appState.customApiKey.isNotEmpty || !_isCustom ? Icons.check_circle : Icons.error_outline,
-                  color: (appState.customApiKey.isNotEmpty || !_isCustom) ? VynoraTheme.success : VynoraTheme.warning,
-                  size: 14,
+                const SizedBox(height: 8),
+                _buildStatusRow(
+                  "Lamix",
+                  _lamixController.text.isEmpty ? "Not set" : "${_maskKey(_lamixController.text)} (${_lamixController.text.length} chars)",
+                  _lamixController.text.isNotEmpty,
                 ),
               ],
             ),
           ),
           const SizedBox(height: 8),
           const Text(
-            "Your API Key is saved automatically on this device and will be available even after closing the app.",
+            "All tokens are stored permanently on this device. You don't need to re-enter after closing the app.",
             style: TextStyle(color: VynoraTheme.textMuted, fontSize: 10, height: 1.5),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildStatusRow(String label, String value, bool isOk) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 80,
+          child: Text(label, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.bold)),
+        ),
+        Icon(isOk ? Icons.check_circle : Icons.error_outline, color: isOk ? VynoraTheme.success : VynoraTheme.warning, size: 12),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontFamily: 'monospace'),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 
@@ -377,15 +531,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Icon(Icons.lightbulb_outline, color: VynoraTheme.primaryLight, size: 18),
               SizedBox(width: 8),
               Text(
-                "How to get your API Key",
+                "Where to get API Keys",
                 style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 10),
           const Text(
-            "• ZebraSMS: Login to api.zebrasms.com → Developer API → copy your key\n"
-            "• MKNetwork: Login to v1mknetwork.com → API Access → copy your key",
+            "• ZebraSMS: api.zebrasms.com → Developer API\n"
+            "• MKNetwork: v1mknetwork.com → API Access\n"
+            "• LamixSMS: panel.lamix.org → REST API",
             style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, height: 1.6),
           ),
         ],
