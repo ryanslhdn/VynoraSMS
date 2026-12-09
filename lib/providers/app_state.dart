@@ -18,7 +18,6 @@ class AppState extends ChangeNotifier {
   bool isLoading = false;
   List<OtpLog> liveLogs = [];
 
-  // State untuk Platform
   List<Map<String, dynamic>> platforms = [];
   String selectedPlatform = '';
   String selectedRange = '';
@@ -28,6 +27,7 @@ class AppState extends ChangeNotifier {
 
   AppState() {
     _loadSettings();
+    _listenToOverlayActions(); // Mulai dengarkan perintah dari Floating Window
   }
 
   Future<void> _loadSettings() async {
@@ -36,7 +36,21 @@ class AppState extends ChangeNotifier {
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
     customApiKey = prefs.getString('customApiKey') ?? '';
     notifyListeners();
-    fetchPlatforms(); // Tarik platform saat pertama buka
+    fetchPlatforms();
+  }
+
+  void _listenToOverlayActions() {
+    FlutterOverlayWindow.overlayListener.listen((event) {
+      if (event != null && event is Map && event['type'] == 'action') {
+        if (event['action'] == 'get_number') {
+          requestNumber(event['range']);
+        } else if (event['action'] == 'change_server') {
+          updateSettings(event['server'], useCustomApi, customApiKey);
+        } else if (event['action'] == 'change_platform') {
+          setPlatform(event['platform'], event['range']);
+        }
+      }
+    });
   }
 
   void updateSettings(String server, bool isCustom, String apiKey) async {
@@ -49,6 +63,7 @@ class AppState extends ChangeNotifier {
     await prefs.setString('customApiKey', apiKey);
     notifyListeners();
     fetchPlatforms();
+    _updateOverlay();
   }
 
   String get activeApiKey {
@@ -56,7 +71,6 @@ class AppState extends ChangeNotifier {
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
-  // FUNGSI TARIK PLATFORM ZEBRA
   void fetchPlatforms() async {
     if (selectedServer == 'ZebraSMS') {
       final res = await ApiService.getZebraLiveAccess(activeApiKey);
@@ -64,10 +78,17 @@ class AppState extends ChangeNotifier {
         platforms = List<Map<String, dynamic>>.from(res['data']['rows']);
         if (platforms.isNotEmpty) {
           selectedPlatform = platforms[0]['sender'];
-          selectedRange = platforms[0]['ranges'][0]; // Ambil range pertama dari platform
+          selectedRange = platforms[0]['ranges'][0];
         }
         notifyListeners();
+        _updateOverlay();
       }
+    } else {
+      platforms.clear();
+      selectedPlatform = '';
+      selectedRange = '';
+      notifyListeners();
+      _updateOverlay();
     }
   }
 
@@ -75,20 +96,26 @@ class AppState extends ChangeNotifier {
     selectedPlatform = platform;
     selectedRange = range;
     notifyListeners();
+    _updateOverlay();
   }
 
   void _autoCopy(String text) {
     Clipboard.setData(ClipboardData(text: text));
   }
 
-  // KIRIM DATA KE FLOATING WINDOW
+  // KIRIM DATA TERBARU KE FLOATING WINDOW
   void _updateOverlay() async {
     if (await FlutterOverlayWindow.isActive()) {
       FlutterOverlayWindow.shareData({
+        "type": "update_ui",
+        "server": selectedServer,
+        "platforms": platforms,
+        "selectedPlatform": selectedPlatform,
+        "selectedRange": selectedRange,
         "number": currentNumber,
         "otp": currentOtp,
         "fullSms": currentFullSms,
-        "platform": selectedPlatform
+        "isLoading": isLoading
       });
     }
   }
@@ -102,10 +129,8 @@ class AppState extends ChangeNotifier {
     _mkRequestId = null;
     notifyListeners();
 
-    // Jika pakai Zebra, utamakan range dari platform yang dipilih. Jika tidak ada, pakai custom.
     String rangeToUse = (selectedServer == 'ZebraSMS' && selectedRange.isNotEmpty) 
-        ? selectedRange 
-        : customRange;
+        ? selectedRange : customRange;
 
     if (selectedServer == 'ZebraSMS') {
       final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
@@ -165,7 +190,6 @@ class AppState extends ChangeNotifier {
 
     currentOtp = extractedOtp;
     currentFullSms = fullMessage;
-    
     _autoCopy(extractedOtp);
 
     liveLogs.insert(0, OtpLog(
@@ -176,7 +200,7 @@ class AppState extends ChangeNotifier {
       time: DateTime.now().toString().substring(11, 19),
     ));
     
-    _updateOverlay(); // Kirim OTP ke Floating Window
+    _updateOverlay(); 
     notifyListeners();
   }
 
