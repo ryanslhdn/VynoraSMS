@@ -5,6 +5,13 @@ import '../providers/app_state.dart';
 import '../utils/theme.dart';
 import 'settings_screen.dart';
 
+// Responsive breakpoints
+class _Break {
+  static const double small = 360;
+  static const double large = 600;
+  static const double tablet = 900;
+}
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
   @override
@@ -20,11 +27,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
+  // ============ RESPONSIVE HELPERS ============
+  double _hp(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    if (w < _Break.small) return 12;
+    if (w < _Break.large) return 20;
+    if (w < _Break.tablet) return 28;
+    return 40;
+  }
+
+  double _contentMaxWidth(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    if (w >= _Break.large) return 560;
+    return double.infinity;
+  }
+
+  bool _isSmall(BuildContext context) => MediaQuery.of(context).size.width < _Break.small;
+
+  double _cardPadding(BuildContext context) {
+    if (_isSmall(context)) return 14;
+    return 20;
+  }
+
+  double _activeCardPadding(BuildContext context) {
+    if (_isSmall(context)) return 16;
+    return 22;
+  }
+
+  double _titleSize(BuildContext context) {
+    if (_isSmall(context)) return 19;
+    return 22;
+  }
+
+  double _logoSize(BuildContext context) {
+    if (_isSmall(context)) return 46;
+    return 52;
+  }
+
+  double _getBtnHeight(BuildContext context) {
+    if (_isSmall(context)) return 48;
+    return 54;
+  }
+
+  double _otpSize(BuildContext context) {
+    if (_isSmall(context)) return 22;
+    return 26;
+  }
+
+  double _numberSize(BuildContext context) {
+    if (_isSmall(context)) return 16;
+    return 18;
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final hp = _hp(context);
+    final maxWidth = _contentMaxWidth(context);
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -41,29 +103,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onRefresh: () async => await appState.fetchPlatforms(),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(context),
-                  const SizedBox(height: 24),
-                  _buildServerSelector(appState),
-                  const SizedBox(height: 20),
-                  if (appState.selectedServer == 'ZebraSMS') ...[
-                    _buildZebraSenderField(appState),
-                    const SizedBox(height: 12),
-                    _buildZebraRangeField(appState),
-                  ] else ...[
-                    _buildMkRangeField(appState),
-                  ],
-                  const SizedBox(height: 16),
-                  _buildRangeInput(appState),
-                  const SizedBox(height: 20),
-                  _buildActiveSession(appState),
-                  const SizedBox(height: 24),
-                  _buildLiveLogs(appState),
-                  const SizedBox(height: 40),
-                ],
+              padding: EdgeInsets.symmetric(horizontal: hp, vertical: 16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildHeader(context),
+                      const SizedBox(height: 24),
+                      _buildServerSelector(appState),
+                      const SizedBox(height: 20),
+                      if (appState.selectedServer == 'ZebraSMS') ...[
+                        _buildZebraSenderField(appState),
+                        const SizedBox(height: 12),
+                        _buildZebraRangeField(appState),
+                      ] else ...[
+                        _buildMkRangeField(appState),
+                      ],
+                      const SizedBox(height: 16),
+                      _buildRangeInput(appState),
+                      const SizedBox(height: 20),
+                      _buildActiveSession(appState),
+                      const SizedBox(height: 24),
+                      _buildLiveLogs(appState),
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -74,28 +141,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ============ HEADER ============
   Widget _buildHeader(BuildContext context) {
+    final logoSize = _logoSize(context);
     return Row(
       children: [
         Container(
-          width: 52,
-          height: 52,
+          width: logoSize,
+          height: logoSize,
           decoration: BoxDecoration(
             gradient: VynoraTheme.primaryGradient,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(logoSize * 0.3),
             boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.5), blurRadius: 24, offset: const Offset(0, 6))],
           ),
-          child: const Center(
-            child: Text("V", style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
+          child: Center(
+            child: Text(
+              "V",
+              style: TextStyle(color: Colors.white, fontSize: logoSize * 0.5, fontWeight: FontWeight.bold),
+            ),
           ),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Vynora SMS", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: -0.5)),
-              SizedBox(height: 2),
-              Text("SMS Panel Collection Hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12, letterSpacing: 0.3)),
+              Text(
+                "Vynora SMS",
+                style: TextStyle(color: VynoraTheme.textPrimary, fontSize: _titleSize(context), fontWeight: FontWeight.bold, letterSpacing: -0.5),
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                "SMS Panel Collection Hub",
+                style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, letterSpacing: 0.3),
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -177,12 +256,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               Icon(icon, size: 16, color: isActive ? Colors.white : VynoraTheme.textSecondary),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isActive ? Colors.white : VynoraTheme.textSecondary,
-                  fontSize: 13,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: isActive ? Colors.white : VynoraTheme.textSecondary,
+                    fontSize: 13,
+                    fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -254,19 +336,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ============ MK: RANGE FIELD ============
   Widget _buildMkRangeField(AppState appState) {
     if (appState.isMkLoading) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: VynoraTheme.bgCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: VynoraTheme.border, width: 1),
-        ),
-        child: const Row(
+      return _buildCardWrapper(
+        const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: VynoraTheme.primary)),
             SizedBox(width: 12),
-            Text("Loading ranges...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12)),
+            Flexible(child: Text("Loading ranges...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12))),
           ],
         ),
       );
@@ -274,7 +350,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (appState.mkError.isNotEmpty) {
       return Container(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(_cardPadding(context)),
         decoration: BoxDecoration(
           color: VynoraTheme.error.withOpacity(0.08),
           borderRadius: BorderRadius.circular(18),
@@ -340,7 +416,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final items = appState.mkRanges;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(_cardPadding(context)),
       decoration: BoxDecoration(
         color: VynoraTheme.bgCard,
         borderRadius: BorderRadius.circular(18),
@@ -386,7 +462,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   } else if (platforms is List && platforms.isNotEmpty) {
                     platformStr = platforms.join(', ');
                   }
-
                   if (op.isNotEmpty && platformStr.isNotEmpty) return '$op • $platformStr';
                   if (op.isNotEmpty) return op;
                   if (platformStr.isNotEmpty) return platformStr;
@@ -422,6 +497,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         fontFamily: 'monospace',
                         fontWeight: appState.selectedMkRange.isNotEmpty ? FontWeight.bold : FontWeight.normal,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const Icon(Icons.keyboard_arrow_down, color: VynoraTheme.primaryLight),
@@ -434,6 +510,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _buildCardWrapper(Widget child) {
+    return Container(
+      padding: EdgeInsets.all(_cardPadding(context)),
+      decoration: BoxDecoration(
+        color: VynoraTheme.bgCard,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: VynoraTheme.border, width: 1),
+      ),
+      child: child,
+    );
+  }
+
   // ============ GENERIC PICKER FIELD ============
   Widget _buildPickerField({
     required String label,
@@ -443,7 +531,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }) {
     final hasValue = currentDisplay != 'Not selected' && currentDisplay != 'Loading...';
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(_cardPadding(context)),
       decoration: BoxDecoration(
         color: VynoraTheme.bgCard,
         borderRadius: BorderRadius.circular(18),
@@ -478,6 +566,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         fontFamily: 'monospace',
                         fontWeight: hasValue ? FontWeight.bold : FontWeight.normal,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (onTap != null)
@@ -554,7 +643,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(_cardPadding(context)),
       decoration: BoxDecoration(
         color: VynoraTheme.bgCard,
         borderRadius: BorderRadius.circular(20),
@@ -563,10 +652,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text("CUSTOM RANGE", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: VynoraTheme.primary.withOpacity(0.15), borderRadius: BorderRadius.circular(4)),
@@ -598,7 +688,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            height: 54,
+            height: _getBtnHeight(context),
             child: ElevatedButton(
               onPressed: appState.isLoading ? null : () => appState.requestNumber(_rangeController.text.trim()),
               style: ElevatedButton.styleFrom(
@@ -617,12 +707,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Center(
                   child: appState.isLoading
                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                      : const Row(
+                      : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.bolt, color: Colors.white, size: 22),
-                            SizedBox(width: 8),
-                            Text("GET NUMBER", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1)),
+                            Icon(Icons.bolt, color: Colors.white, size: _isSmall(context) ? 18 : 22),
+                            const SizedBox(width: 8),
+                            Text(
+                              "GET NUMBER",
+                              style: TextStyle(
+                                fontSize: _isSmall(context) ? 14 : 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                letterSpacing: 1,
+                              ),
+                            ),
                           ],
                         ),
                 ),
@@ -657,7 +755,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             : [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(22),
+        padding: EdgeInsets.all(_activeCardPadding(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -685,7 +783,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(appState.currentNumber, style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'monospace', letterSpacing: 0.5)),
+                  child: Text(
+                    appState.currentNumber,
+                    style: TextStyle(
+                      color: VynoraTheme.textPrimary,
+                      fontSize: _numberSize(context),
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'monospace',
+                      letterSpacing: 0.5,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 if (hasNumber) _buildCopyChip(appState.currentNumber),
               ],
@@ -710,15 +818,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               border: Border.all(color: VynoraTheme.success.withOpacity(0.25), width: 1),
                             )
                           : null,
-                      child: Text(
-                        appState.currentOtp,
-                        style: TextStyle(
-                          color: hasOtp ? VynoraTheme.success : VynoraTheme.textSecondary,
-                          fontSize: hasOtp ? 26 : 15,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'monospace',
-                          letterSpacing: hasOtp ? 4 : 0.5,
-                          fontStyle: hasOtp ? FontStyle.normal : FontStyle.italic,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          appState.currentOtp,
+                          style: TextStyle(
+                            color: hasOtp ? VynoraTheme.success : VynoraTheme.textSecondary,
+                            fontSize: hasOtp ? _otpSize(context) : 15,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'monospace',
+                            letterSpacing: hasOtp ? 4 : 0.5,
+                            fontStyle: hasOtp ? FontStyle.normal : FontStyle.italic,
+                          ),
                         ),
                       ),
                     ),
@@ -812,10 +924,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text("LIVE LOGS", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-                const SizedBox(width: 8),
                 if (appState.liveLogs.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -884,13 +997,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(log.number, style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                          Text(
+                            log.number,
+                            style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                           const SizedBox(height: 2),
                           Text("${log.server} • ${log.time}", style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 10)),
                         ],
                       ),
                     ),
-                    Text(log.pureOtp, style: const TextStyle(color: VynoraTheme.success, fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'monospace', letterSpacing: 2)),
+                    const SizedBox(width: 8),
+                    Text(
+                      log.pureOtp,
+                      style: const TextStyle(color: VynoraTheme.success, fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'monospace', letterSpacing: 2),
+                    ),
                   ],
                 ),
               );
@@ -901,7 +1022,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-// ============ PICKER SHEET WIDGET ============
+// ============ PICKER SHEET WIDGET (RESPONSIVE) ============
 class _VynoraPickerSheet extends StatefulWidget {
   final String title;
   final List<Map<String, dynamic>> items;
@@ -937,6 +1058,12 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
     _filtered = widget.items;
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _filter(String query) {
     setState(() {
       if (query.isEmpty) {
@@ -955,173 +1082,187 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmallScreen = screenWidth < 360;
+    final horizontalPad = isSmallScreen ? 16.0 : 20.0;
+    final sheetHeight = MediaQuery.of(context).size.height * 0.75;
+
     return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
+      height: sheetHeight,
       decoration: const BoxDecoration(
         color: VynoraTheme.bgCard,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(color: VynoraTheme.border, borderRadius: BorderRadius.circular(2)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: VynoraTheme.textSecondary),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _filter,
-              style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: "Search...",
-                hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 13),
-                prefixIcon: const Icon(Icons.search, color: VynoraTheme.textSecondary, size: 20),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          _filter('');
-                        },
-                        child: const Icon(Icons.close, color: VynoraTheme.textSecondary, size: 18),
-                      )
-                    : null,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: VynoraTheme.border, borderRadius: BorderRadius.circular(2)),
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  "${_filtered.length} item${_filtered.length > 1 ? 's' : ''}",
-                  style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11),
-                ),
-                if (_filtered.length < widget.items.length)
-                  Text(
-                    "of ${widget.items.length}",
-                    style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11),
-                  ),
-              ],
-            ),
-          ),
-          const Divider(color: VynoraTheme.border, height: 1),
-          Expanded(
-            child: _filtered.isEmpty
-                ? const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.search_off, color: VynoraTheme.textMuted, size: 40),
-                        SizedBox(height: 8),
-                        Text("No results", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 13)),
-                      ],
+              Padding(
+                padding: EdgeInsets.fromLTRB(horizontalPad, 16, 12, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: TextStyle(color: VynoraTheme.textPrimary, fontSize: isSmallScreen ? 16 : 17, fontWeight: FontWeight.bold),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: _filtered.length,
-                    itemBuilder: (ctx, index) {
-                      final item = _filtered[index];
-                      final value = widget.valueOf(item);
-                      final isSelected = widget.currentValue == value;
-                      final dotColor = widget.dotColorBuilder?.call(item);
-                      final subtitle = widget.subtitleBuilder?.call(item);
-                      final trailing = widget.trailingBuilder?.call(item);
-                      return Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => Navigator.pop(context, value),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                            decoration: BoxDecoration(
-                              color: isSelected ? VynoraTheme.primary.withOpacity(0.12) : null,
-                              border: Border(bottom: BorderSide(color: VynoraTheme.border.withOpacity(0.3), width: 0.5)),
-                            ),
-                            child: Row(
-                              children: [
-                                if (dotColor != null) ...[
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: dotColor,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [BoxShadow(color: dotColor.withOpacity(0.5), blurRadius: 4)],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                ],
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        widget.titleBuilder(item),
-                                        style: TextStyle(
-                                          color: VynoraTheme.textPrimary,
-                                          fontSize: 14,
-                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    IconButton(
+                      icon: const Icon(Icons.close, color: VynoraTheme.textSecondary),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: _filter,
+                  style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: "Search...",
+                    hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 13),
+                    prefixIcon: const Icon(Icons.search, color: VynoraTheme.textSecondary, size: 20),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? GestureDetector(
+                            onTap: () {
+                              _searchController.clear();
+                              _filter('');
+                            },
+                            child: const Icon(Icons.close, color: VynoraTheme.textSecondary, size: 18),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad, vertical: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "${_filtered.length} item${_filtered.length > 1 ? 's' : ''}",
+                      style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11),
+                    ),
+                    if (_filtered.length < widget.items.length)
+                      Text(
+                        "of ${widget.items.length}",
+                        style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11),
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(color: VynoraTheme.border, height: 1),
+              Expanded(
+                child: _filtered.isEmpty
+                    ? const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.search_off, color: VynoraTheme.textMuted, size: 40),
+                            SizedBox(height: 8),
+                            Text("No results", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 13)),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: _filtered.length,
+                        itemBuilder: (ctx, index) {
+                          final item = _filtered[index];
+                          final value = widget.valueOf(item);
+                          final isSelected = widget.currentValue == value;
+                          final dotColor = widget.dotColorBuilder?.call(item);
+                          final subtitle = widget.subtitleBuilder?.call(item);
+                          final trailing = widget.trailingBuilder?.call(item);
+                          return Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () => Navigator.pop(context, value),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(horizontal: horizontalPad, vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? VynoraTheme.primary.withOpacity(0.12) : null,
+                                  border: Border(bottom: BorderSide(color: VynoraTheme.border.withOpacity(0.3), width: 0.5)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    if (dotColor != null) ...[
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: dotColor,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [BoxShadow(color: dotColor.withOpacity(0.5), blurRadius: 4)],
                                         ),
                                       ),
-                                      if (subtitle != null && subtitle.isNotEmpty)
-                                        Padding(
-                                          padding: const EdgeInsets.only(top: 2),
-                                          child: Text(
-                                            subtitle,
-                                            style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontFamily: 'monospace'),
+                                      const SizedBox(width: 12),
+                                    ],
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            widget.titleBuilder(item),
+                                            style: TextStyle(
+                                              color: VynoraTheme.textPrimary,
+                                              fontSize: isSmallScreen ? 13 : 14,
+                                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          if (subtitle != null && subtitle.isNotEmpty)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 2),
+                                              child: Text(
+                                                subtitle,
+                                                style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontFamily: 'monospace'),
+                                                overflow: TextOverflow.ellipsis,
+                                                maxLines: 1,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (trailing != null && trailing.isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 8),
+                                        child: Text(
+                                          trailing,
+                                          style: TextStyle(
+                                            color: dotColor ?? VynoraTheme.textMuted,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 0.5,
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                ),
-                                if (trailing != null && trailing.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 8),
-                                    child: Text(
-                                      trailing,
-                                      style: TextStyle(
-                                        color: dotColor ?? VynoraTheme.textMuted,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.5,
                                       ),
-                                    ),
-                                  ),
-                                if (isSelected) ...[
-                                  const SizedBox(width: 8),
-                                  const Icon(Icons.check_circle, color: VynoraTheme.primaryLight, size: 18),
-                                ],
-                              ],
+                                    if (isSelected) ...[
+                                      const SizedBox(width: 8),
+                                      const Icon(Icons.check_circle, color: VynoraTheme.primaryLight, size: 18),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
