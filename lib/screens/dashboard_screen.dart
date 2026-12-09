@@ -272,49 +272,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-    if (appState.mkError.isNotEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: VynoraTheme.error.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: VynoraTheme.error.withOpacity(0.3), width: 1),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.error_outline, color: VynoraTheme.error, size: 18),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text("Could not load ranges", style: TextStyle(color: VynoraTheme.error, fontSize: 13, fontWeight: FontWeight.bold)),
-                ),
-              ],
+  if (appState.mkError.isNotEmpty) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: VynoraTheme.error.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: VynoraTheme.error.withOpacity(0.3), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.error_outline, color: VynoraTheme.error, size: 18),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text("Could not load ranges", style: TextStyle(color: VynoraTheme.error, fontSize: 13, fontWeight: FontWeight.bold)),
+              ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: appState.mkError));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Error copied"), duration: Duration(seconds: 1)),
+                  );
+                },
+                child: const Icon(Icons.copy, color: VynoraTheme.error, size: 16),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: VynoraTheme.bgDark,
+              borderRadius: BorderRadius.circular(8),
             ),
-            const SizedBox(height: 6),
-            Text(appState.mkError, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 11)),
-            const SizedBox(height: 10),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => appState.fetchPlatforms(),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: VynoraTheme.error.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.refresh, color: VynoraTheme.error, size: 14),
-                    SizedBox(width: 4),
-                    Text("Retry", style: TextStyle(color: VynoraTheme.error, fontSize: 11, fontWeight: FontWeight.bold)),
-                  ],
+            child: SelectableText(
+              appState.mkError,
+              style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontFamily: 'monospace', height: 1.5),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => appState.fetchPlatforms(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: VynoraTheme.error.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.refresh, color: VynoraTheme.error, size: 14),
+                      SizedBox(width: 4),
+                      Text("Retry", style: TextStyle(color: VynoraTheme.error, fontSize: 11, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      );
-    }
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
     if (appState.mkRanges.isEmpty) {
       return _buildInfoCard("No ranges available. Pull down to refresh.", Icons.inbox_outlined, VynoraTheme.textMuted);
