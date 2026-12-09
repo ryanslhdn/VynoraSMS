@@ -143,9 +143,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
                               if (!await FlutterOverlayWindow.isActive()) {
                                 await FlutterOverlayWindow.showOverlay(
-                                  height: 520, 
-                                  width: 340,
-                                  enableDrag: false, // MATIKAN DRAG NATIVE
+                                  height: 520, // SAMA DENGAN SIZEDBOX DI OVERLAY WINDOW
+                                  width: 340,  // SAMA DENGAN SIZEDBOX DI OVERLAY WINDOW
+                                  enableDrag: false, 
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
                                   flag: OverlayFlag.focusPointer, 
@@ -153,7 +153,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   positionGravity: PositionGravity.auto,
                                   startPosition: const OverlayPosition(0, 0),
                                 );
-                                // Kirim data awal ke overlay setelah muncul
                                 Future.delayed(const Duration(milliseconds: 500), () {
                                   FlutterOverlayWindow.shareData({
                                     "type": "init_overlay",
