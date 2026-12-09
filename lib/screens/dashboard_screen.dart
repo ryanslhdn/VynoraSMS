@@ -13,28 +13,9 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _rangeController = TextEditingController();
-  late AppState _appState;
-
-  @override
-  void initState() {
-    super.initState();
-    // Safety: pastikan setiap notifyListeners trigger rebuild
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _appState = context.read<AppState>();
-      _appState.addListener(_onStateChange);
-    });
-  }
-
-  void _onStateChange() {
-    if (mounted) setState(() {});
-  }
 
   @override
   void dispose() {
-    try {
-      _appState.removeListener(_onStateChange);
-    } catch (_) {}
     _rangeController.dispose();
     super.dispose();
   }
@@ -65,22 +46,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildHeader(context),
-                  const SizedBox(height: 28),
-                  _buildStepHeader("STEP 1", "Choose Server"),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 24),
                   _buildServerSelector(appState),
-                  const SizedBox(height: 24),
-                  _buildStepHeader("STEP 2", "Select Range"),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
                   if (appState.selectedServer == 'ZebraSMS')
-                    _buildZebraPlatformSection(appState)
+                    _buildZebraDropdown(appState)
                   else
-                    _buildMkRangeSection(appState),
-                  const SizedBox(height: 24),
-                  _buildStepHeader("STEP 3", "Get Number"),
-                  const SizedBox(height: 12),
+                    _buildMkDropdown(appState),
+                  const SizedBox(height: 16),
                   _buildRangeInput(appState),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   _buildActiveSession(appState),
                   const SizedBox(height: 24),
                   _buildLiveLogs(appState),
@@ -94,9 +69,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // ============ HEADER ============
   Widget _buildHeader(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
           width: 52,
@@ -138,99 +113,98 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildStepHeader(String step, String title) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: VynoraTheme.primary.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: VynoraTheme.primary.withOpacity(0.3), width: 1),
-          ),
-          child: Text(step, style: const TextStyle(color: VynoraTheme.primaryLight, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
-        ),
-        const SizedBox(width: 10),
-        Text(title, style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
-      ],
-    );
-  }
-
+  // ============ SERVER SELECTOR ============
   Widget _buildServerSelector(AppState appState) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildServerCard(
-            "ZebraSMS", "api.zebrasms.com", Icons.cloud_outlined,
-            appState.selectedServer == 'ZebraSMS',
-            () {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: VynoraTheme.bgCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: VynoraTheme.border, width: 1),
+      ),
+      child: Row(
+        children: [
+          _buildPillButton(
+            label: "ZebraSMS",
+            icon: Icons.cloud_outlined,
+            isActive: appState.selectedServer == 'ZebraSMS',
+            onTap: () {
               if (appState.selectedServer != 'ZebraSMS') {
                 appState.updateSettings('ZebraSMS', appState.useCustomApi, appState.customApiKey);
               }
             },
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _buildServerCard(
-            "MKNetwork", "v1mknetwork.com", Icons.dns_outlined,
-            appState.selectedServer == 'MKNetwork',
-            () {
+          const SizedBox(width: 6),
+          _buildPillButton(
+            label: "MKNetwork",
+            icon: Icons.dns_outlined,
+            isActive: appState.selectedServer == 'MKNetwork',
+            onTap: () {
               if (appState.selectedServer != 'MKNetwork') {
                 appState.updateSettings('MKNetwork', appState.useCustomApi, appState.customApiKey);
               }
             },
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildServerCard(String title, String subtitle, IconData icon, bool isActive, VoidCallback onTap) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: isActive ? VynoraTheme.primaryGradient : null,
-          color: isActive ? null : VynoraTheme.bgCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: isActive ? Colors.transparent : VynoraTheme.border, width: 1.5),
-          boxShadow: isActive ? [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 6))] : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, size: 22, color: isActive ? Colors.white : VynoraTheme.textSecondary),
-                if (isActive)
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: const Icon(Icons.check, color: VynoraTheme.primary, size: 12),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(title, style: TextStyle(color: isActive ? Colors.white : VynoraTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(color: isActive ? Colors.white70 : VynoraTheme.textMuted, fontSize: 10, fontFamily: 'monospace')),
-          ],
+  Widget _buildPillButton({
+    required String label,
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            gradient: isActive ? VynoraTheme.primaryGradient : null,
+            color: isActive ? null : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: isActive
+                ? [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: isActive ? Colors.white : VynoraTheme.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isActive ? Colors.white : VynoraTheme.textSecondary,
+                  fontSize: 13,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildZebraPlatformSection(AppState appState) {
+  // ============ ZEBRA PLATFORM DROPDOWN ============
+  Widget _buildZebraDropdown(AppState appState) {
     if (appState.platforms.isEmpty) {
-      return _buildEmptyState("Loading platforms...", Icons.hourglass_empty);
+      return _buildInfoCard("Loading platforms...", Icons.hourglass_empty, VynoraTheme.textMuted);
     }
+
+    // Safety check: if selected platform not in list, use first
+    String? currentValue = appState.selectedPlatform;
+    if (currentValue.isEmpty || !appState.platforms.any((p) => p['sender'].toString() == currentValue)) {
+      currentValue = appState.platforms[0]['sender'].toString();
+    }
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: VynoraTheme.bgCard,
         borderRadius: BorderRadius.circular(18),
@@ -239,49 +213,88 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Available platforms from ZebraSMS:", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11)),
+          const Text(
+            "SELECT PLATFORM",
+            style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+          ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: appState.platforms.map((p) {
-              final isActive = appState.selectedPlatform == p['sender'].toString();
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => appState.setPlatform(p['sender'].toString(), p['ranges'][0].toString()),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    gradient: isActive ? VynoraTheme.primaryGradient : null,
-                    color: isActive ? null : VynoraTheme.bgCardLight,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: isActive ? Colors.transparent : VynoraTheme.border, width: 1),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(p['sender'].toString(), style: TextStyle(color: isActive ? Colors.white : VynoraTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 2),
-                      Text(p['ranges'][0].toString(), style: TextStyle(color: isActive ? Colors.white70 : VynoraTheme.textMuted, fontSize: 9, fontFamily: 'monospace')),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: VynoraTheme.bgCardLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: VynoraTheme.border, width: 1),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: currentValue,
+                isExpanded: true,
+                dropdownColor: VynoraTheme.bgElevated,
+                icon: const Icon(Icons.keyboard_arrow_down, color: VynoraTheme.primaryLight),
+                style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14),
+                borderRadius: BorderRadius.circular(12),
+                items: appState.platforms.map((p) {
+                  final sender = p['sender'].toString();
+                  final range = (p['ranges'] is List && (p['ranges'] as List).isNotEmpty)
+                      ? p['ranges'][0].toString()
+                      : '';
+                  return DropdownMenuItem<String>(
+                    value: sender,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: VynoraTheme.success,
+                              shape: BoxShape.circle,
+                              boxShadow: [BoxShadow(color: VynoraTheme.success.withOpacity(0.5), blurRadius: 6)],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(sender, style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold)),
+                                if (range.isNotEmpty)
+                                  Text(range, style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 10, fontFamily: 'monospace')),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    final p = appState.platforms.firstWhere(
+                      (element) => element['sender'].toString() == val,
+                      orElse: () => appState.platforms[0],
+                    );
+                    final range = (p['ranges'] is List && (p['ranges'] as List).isNotEmpty)
+                        ? p['ranges'][0].toString()
+                        : '';
+                    appState.setPlatform(val, range);
+                  }
+                },
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  // ============ MK RANGE SECTION (FIXED: Column + HitTestBehavior) ============
-  Widget _buildMkRangeSection(AppState appState) {
+  // ============ MK RANGE DROPDOWN ============
+  Widget _buildMkDropdown(AppState appState) {
     // Loading
     if (appState.isMkLoading) {
       return Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: VynoraTheme.bgCard,
           borderRadius: BorderRadius.circular(18),
@@ -290,9 +303,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: VynoraTheme.primary)),
+            SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: VynoraTheme.primary)),
             SizedBox(width: 12),
-            Text("Loading ranges from MKNetwork...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12)),
+            Text("Loading ranges...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12)),
           ],
         ),
       );
@@ -310,11 +323,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.error_outline, color: VynoraTheme.error, size: 18),
-                SizedBox(width: 8),
-                Expanded(
+                const Icon(Icons.error_outline, color: VynoraTheme.error, size: 18),
+                const SizedBox(width: 8),
+                const Expanded(
                   child: Text("Could not load ranges", style: TextStyle(color: VynoraTheme.error, fontSize: 13, fontWeight: FontWeight.bold)),
                 ),
               ],
@@ -345,12 +358,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     // Empty
     if (appState.mkRanges.isEmpty) {
-      return _buildEmptyState("No ranges available. Tap to refresh.", Icons.inbox_outlined);
+      return _buildInfoCard("No ranges available. Pull down to refresh.", Icons.inbox_outlined, VynoraTheme.textMuted);
     }
 
-    // List - PAKAI COLUMN (bukan ListView)
+    // Filter valid ranges
+    final validRanges = appState.mkRanges.where((r) => r['range'] != null && r['range'].toString().isNotEmpty).toList();
+    if (validRanges.isEmpty) {
+      return _buildInfoCard("No valid ranges found", Icons.inbox_outlined, VynoraTheme.textMuted);
+    }
+
+    // Safety check current value
+    String? currentValue = appState.selectedMkRange;
+    if (currentValue.isEmpty || !validRanges.any((r) => r['range'].toString() == currentValue)) {
+      currentValue = validRanges[0]['range'].toString();
+      // Set on next frame to avoid setState during build
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (appState.selectedMkRange != currentValue) {
+          appState.setMkRange(currentValue!);
+        }
+      });
+    }
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: VynoraTheme.bgCard,
         borderRadius: BorderRadius.circular(18),
@@ -362,7 +392,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("${appState.mkRanges.length} ranges available", style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11)),
+              Text(
+                "SELECT RANGE (${validRanges.length})",
+                style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+              ),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => appState.fetchPlatforms(),
@@ -377,96 +410,86 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          // COLUMN, BUKAN LISTVIEW
-          ...appState.mkRanges.map((r) {
-            final isActive = appState.selectedMkRange == r['range'].toString();
-            final health = r['health']?.toString() ?? 'idle';
-            final healthColor = health == 'excellent'
-                ? VynoraTheme.success
-                : health == 'good'
-                    ? VynoraTheme.info
-                    : VynoraTheme.textMuted;
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    appState.setMkRange(r['range'].toString());
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      gradient: isActive ? VynoraTheme.primaryGradient : null,
-                      color: isActive ? null : VynoraTheme.bgCardLight,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: isActive ? Colors.transparent : VynoraTheme.border, width: 1),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: isActive ? Colors.white : healthColor,
-                            shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: (isActive ? Colors.white : healthColor).withOpacity(0.5), blurRadius: 6)],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: VynoraTheme.bgCardLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: VynoraTheme.border, width: 1),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: currentValue,
+                isExpanded: true,
+                dropdownColor: VynoraTheme.bgElevated,
+                icon: const Icon(Icons.keyboard_arrow_down, color: VynoraTheme.primaryLight),
+                style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14),
+                borderRadius: BorderRadius.circular(12),
+                menuMaxHeight: 400,
+                items: validRanges.map((r) {
+                  final country = r['country']?.toString() ?? 'Unknown';
+                  final range = r['range'].toString();
+                  final operator_ = r['operator']?.toString() ?? '';
+                  final health = r['health']?.toString() ?? 'idle';
+                  final healthColor = health == 'excellent'
+                      ? VynoraTheme.success
+                      : health == 'good'
+                          ? VynoraTheme.info
+                          : VynoraTheme.textMuted;
+                  return DropdownMenuItem<String>(
+                    value: range,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: healthColor,
+                              shape: BoxShape.circle,
+                              boxShadow: [BoxShadow(color: healthColor.withOpacity(0.5), blurRadius: 6)],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                r['country']?.toString() ?? 'Unknown',
-                                style: TextStyle(color: isActive ? Colors.white : VynoraTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.bold),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Text(
-                                    r['range']?.toString() ?? '',
-                                    style: TextStyle(color: isActive ? Colors.white70 : VynoraTheme.textMuted, fontSize: 10, fontFamily: 'monospace'),
-                                  ),
-                                  if (r['operator'] != null) ...[
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      "• ${r['operator']}",
-                                      style: TextStyle(color: isActive ? Colors.white60 : VynoraTheme.textMuted, fontSize: 10),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(country, style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
                                     ),
+                                    if (operator_.isNotEmpty)
+                                      Text(operator_, style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 10)),
                                   ],
-                                ],
-                              ),
-                            ],
+                                ),
+                                Text(range, style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 10, fontFamily: 'monospace')),
+                              ],
+                            ),
                           ),
-                        ),
-                        Text(
-                          health.toUpperCase(),
-                          style: TextStyle(color: isActive ? Colors.white70 : healthColor, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                        ),
-                        if (isActive) ...[
-                          const SizedBox(width: 8),
-                          const Icon(Icons.check_circle, color: Colors.white, size: 16),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    appState.setMkRange(val);
+                  }
+                },
               ),
-            );
-          }).toList(),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyState(String message, IconData icon) {
+  Widget _buildInfoCard(String message, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 30),
+      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 16),
       decoration: BoxDecoration(
         color: VynoraTheme.bgCard,
         borderRadius: BorderRadius.circular(18),
@@ -474,16 +497,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       child: Column(
         children: [
-          Icon(icon, color: VynoraTheme.textMuted, size: 36),
+          Icon(icon, color: color, size: 36),
           const SizedBox(height: 8),
-          Text(message, style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12), textAlign: TextAlign.center),
+          Text(message, style: TextStyle(color: color, fontSize: 12), textAlign: TextAlign.center),
         ],
       ),
     );
   }
 
+  // ============ RANGE INPUT + GET NUMBER ============
   Widget _buildRangeInput(AppState appState) {
-    final hintRange = appState.selectedServer == 'ZebraSMS' ? appState.selectedRange : appState.selectedMkRange;
+    // Hint ditampilkan hanya jika ada value valid
+    String hintText = "Enter custom range (e.g. 23762XXX)";
+    if (appState.selectedServer == 'ZebraSMS' && appState.selectedRange.isNotEmpty) {
+      hintText = appState.selectedRange;
+    } else if (appState.selectedServer == 'MKNetwork' && appState.selectedMkRange.isNotEmpty) {
+      hintText = appState.selectedMkRange;
+    }
+
+    // Sanity: kalau hint = "null", reset
+    if (hintText == 'null' || hintText.isEmpty) {
+      hintText = "Enter custom range";
+    }
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -497,7 +532,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           Row(
             children: [
-              const Text("CUSTOM RANGE", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+              const Text(
+                "CUSTOM RANGE",
+                style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+              ),
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -511,7 +549,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             controller: _rangeController,
             style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontFamily: 'monospace'),
             decoration: InputDecoration(
-              hintText: hintRange.isNotEmpty ? hintRange : "Leave empty to use selection above",
+              hintText: hintText,
               hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12),
               prefixIcon: const Icon(Icons.tag, color: VynoraTheme.textSecondary, size: 20),
               suffixIcon: _rangeController.text.isNotEmpty
@@ -566,6 +604,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // ============ ACTIVE SESSION ============
   Widget _buildActiveSession(AppState appState) {
     final hasNumber = appState.currentNumber != 'No number yet' &&
         !appState.currentNumber.startsWith('Failed') &&
@@ -672,9 +711,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     const Icon(Icons.message_outlined, color: VynoraTheme.textMuted, size: 14),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(appState.currentFullSms, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, height: 1.5)),
-                    ),
+                    Expanded(child: Text(appState.currentFullSms, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, height: 1.5))),
                   ],
                 ),
               ),
@@ -737,6 +774,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // ============ LIVE LOGS ============
   Widget _buildLiveLogs(AppState appState) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
