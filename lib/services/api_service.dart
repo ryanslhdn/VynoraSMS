@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class ApiService {
@@ -10,7 +11,10 @@ class ApiService {
         headers: {'MAuth': apiKey},
       );
       return jsonDecode(res.body);
-    } catch (e) { return null; }
+    } catch (e) {
+      debugPrint('Zebra LiveAccess error: $e');
+      return null;
+    }
   }
 
   static Future<Map<String, dynamic>?> requestZebraNumber(String apiKey, String range) async {
@@ -34,15 +38,35 @@ class ApiService {
     } catch (e) { return null; }
   }
 
-  // --- MK NETWORK ---
+  // --- MK NETWORK (with debug) ---
   static Future<Map<String, dynamic>?> getMkAccessList(String apiKey) async {
     try {
+      final url = 'https://v1mknetwork.com/api/v3/public/access_list?limit=100';
+      debugPrint('MK AccessList URL: $url');
+      debugPrint('MK AccessList Key: ${apiKey.substring(0, apiKey.length > 8 ? 8 : apiKey.length)}...');
+      
       final res = await http.get(
-        Uri.parse('https://v1mknetwork.com/api/v3/public/access_list?limit=100'),
+        Uri.parse(url),
         headers: {'mknetwork-key': apiKey},
       );
-      return jsonDecode(res.body);
-    } catch (e) { return null; }
+      
+      debugPrint('MK AccessList Status: ${res.statusCode}');
+      debugPrint('MK AccessList Body: ${res.body.length > 300 ? res.body.substring(0, 300) : res.body}');
+      
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body);
+      }
+      
+      // If not 200, still try to parse for error message
+      try {
+        return jsonDecode(res.body);
+      } catch (_) {
+        return {'meta': {'code': res.statusCode}, 'message': 'HTTP ${res.statusCode}'};
+      }
+    } catch (e) {
+      debugPrint('MK AccessList exception: $e');
+      return {'meta': {'code': -1}, 'message': 'Network error: $e'};
+    }
   }
 
   static Future<Map<String, dynamic>?> requestMkNumber(String apiKey, String range) async {
