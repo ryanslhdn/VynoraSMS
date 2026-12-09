@@ -145,13 +145,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 await FlutterOverlayWindow.showOverlay(
                                   height: 520, 
                                   width: 340,
-                                  enableDrag: false, // MATIKAN NATIVE DRAG
+                                  enableDrag: false, // MATIKAN NATIVE DRAG (KITA PAKAI MANUAL DRAG DI HEADER)
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
-                                  flag: OverlayFlag.focusPointer, // IZINKAN KEYBOARD
+                                  flag: OverlayFlag.focusPointer, // IZINKAN KEYBOARD MUNCUL
                                   visibility: NotificationVisibility.visibilityPublic,
                                   positionGravity: PositionGravity.auto,
-                                  startPosition: const OverlayPosition(100, 100), // Posisi awal
+                                  startPosition: const OverlayPosition(100, 100),
                                 );
                                 Future.delayed(const Duration(milliseconds: 500), () {
                                   FlutterOverlayWindow.shareData({
