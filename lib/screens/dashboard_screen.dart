@@ -145,19 +145,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onPressed: () async {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
                               if (!await FlutterOverlayWindow.isActive()) {
-                                // GUNAKAN FLAG DEFAULT AGAR BISA DIKLIK
                                 await FlutterOverlayWindow.showOverlay(
-                                  height: 520, // Ukuran disesuaikan agar muat semua tombol
+                                  height: 480, 
                                   width: 320,
                                   enableDrag: true,
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
-                                  flag: OverlayFlag.defaultFlag, // Kunci agar bisa di-klik
+                                  // GUNAKAN FOCUSABLE AGAR BISA DIKLIK DAN DIKETIK
+                                  flag: OverlayFlag.focusable, 
                                   visibility: NotificationVisibility.visibilityPublic,
                                   positionGravity: PositionGravity.auto,
                                   startPosition: const OverlayPosition(0, 0),
                                 );
-                                // Beri jeda sebentar agar overlay siap, lalu kirim data
+                                // Kirim data awal setelah overlay muncul
                                 Future.delayed(const Duration(milliseconds: 500), () {
                                   appState.updateSettings(appState.selectedServer, appState.useCustomApi, appState.customApiKey);
                                 });
