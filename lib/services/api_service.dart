@@ -34,11 +34,11 @@ class ApiService {
     } catch (e) { return null; }
   }
 
-  // --- MK NETWORK ---
+  // --- MK NETWORK (URL SUDAH DIPERBARUI) ---
   static Future<Map<String, dynamic>?> requestMkNumber(String apiKey, String range) async {
     try {
       final res = await http.post(
-        Uri.parse('https://mknetworkbd.com/api/v3/public/getnum/number'),
+        Uri.parse('https://v1mknetwork.com/api/v3/public/getnum/number'), // URL BARU
         headers: {'mknetwork-key': apiKey, 'Content-Type': 'application/json'},
         body: jsonEncode({'range': range}),
       );
@@ -49,7 +49,7 @@ class ApiService {
   static Future<Map<String, dynamic>?> checkMkStatus(String apiKey, int requestId) async {
     try {
       final res = await http.post(
-        Uri.parse('https://mknetworkbd.com/api/v3/public/check/status'),
+        Uri.parse('https://v1mknetwork.com/api/v3/public/check/status'), // URL BARU
         headers: {'mknetwork-key': apiKey, 'Content-Type': 'application/json'},
         body: jsonEncode({'request_ids': [requestId]}),
       );
