@@ -42,7 +42,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         child: SafeArea(
           child: SingleChildScrollView(
-            // PERBAIKAN: Gunakan ClampingScrollPhysics agar tidak memantul (mental)
+            // Gunakan ClampingScrollPhysics agar tidak memantul
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.symmetric(horizontal: hp, vertical: 16),
             child: Center(
@@ -409,7 +409,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ==========================================
-  // COMPACT ACTIVE NUMBERS LIST (FIXED CRASH)
+  // COMPACT ACTIVE NUMBERS LIST (BUG FIXED)
   // ==========================================
   Widget _buildActiveNumbersList(AppState appState) {
     final filtered = appState.activeNumbers.where((n) => n.server == appState.selectedServer).toList();
@@ -432,7 +432,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 10),
         
-        // PERBAIKAN: Gunakan ListView.builder dengan shrinkWrap agar tidak crash saat data banyak
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -446,12 +445,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildNumberCard(AppState appState, ActiveNumber n) {
-    final hasOtp = n.status == 'success' && n.otp.isNotEmpty;
+    // 1. Cek apakah OTP ada terlebih dahulu
+    final hasOtp = n.otp.isNotEmpty;
     final isPending = n.status == 'pending' && !n.isExpired;
     final isExpired = n.status == 'expired' || n.isExpired;
 
-    final statusColor = hasOtp ? const Color(0xFF10B981) : isPending ? const Color(0xFFF59E0B) : Colors.redAccent;
-    final statusLabel = hasOtp ? "SUCCESS" : isPending ? "WAITING" : "EXPIRED";
+    // 2. Tentukan Label & Warna berdasarkan prioritas
+    Color statusColor;
+    String statusLabel;
+    
+    if (hasOtp) {
+      if (isExpired) {
+        statusLabel = "EXPIRED"; // OTP ada, tapi nomor expired
+        statusColor = const Color(0xFFF59E0B); // Orange
+      } else {
+        statusLabel = "SUCCESS";
+        statusColor = const Color(0xFF10B981); // Hijau
+      }
+    } else if (isPending) {
+      statusLabel = "WAITING";
+      statusColor = const Color(0xFF3B82F6); // Biru
+    } else {
+      statusLabel = "EXPIRED";
+      statusColor = Colors.redAccent; // Merah
+    }
 
     String timerText = "--:--";
     if (isPending) {
@@ -461,6 +478,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       timerText = "$m:$s";
     }
 
+    // 3. Border Card
+    Color borderColor;
+    if (hasOtp) {
+      borderColor = isExpired ? const Color(0xFFF59E0B).withOpacity(0.4) : const Color(0xFF10B981).withOpacity(0.4);
+    } else {
+      borderColor = Colors.white.withOpacity(0.08);
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -468,12 +493,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: hasOtp 
-            ? [const Color(0xFF10B981).withOpacity(0.08), Colors.white.withOpacity(0.02)]
+            ? [
+                (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.08), 
+                Colors.white.withOpacity(0.02)
+              ]
             : [Colors.white.withOpacity(0.03), Colors.white.withOpacity(0.01)],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: hasOtp ? const Color(0xFF10B981).withOpacity(0.3) : Colors.white.withOpacity(0.08), width: 1),
-        boxShadow: hasOtp ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.1), blurRadius: 15, spreadRadius: 1)] : null,
+        border: Border.all(color: borderColor, width: 1),
+        boxShadow: hasOtp && !isExpired ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.1), blurRadius: 15, spreadRadius: 1)] : null,
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -497,9 +525,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Row(
                   children: [
                     if (isPending) ...[
-                      const Icon(Icons.timer_outlined, color: Color(0xFFF59E0B), size: 12),
+                      const Icon(Icons.timer_outlined, color: Color(0xFF3B82F6), size: 12),
                       const SizedBox(width: 4),
-                      Text(timerText, style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                      Text(timerText, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
                       const SizedBox(width: 10),
                     ],
                     GestureDetector(
@@ -523,37 +551,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const Text("VERIFICATION CODE", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
             const SizedBox(height: 4),
             
-            if (isPending)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 2),
-                child: Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontStyle: FontStyle.italic)),
-              )
-            else if (isExpired)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 2),
-                child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 13, fontStyle: FontStyle.italic)),
-              )
-            else if (hasOtp)
+            // 4. TAMPILAN OTP (PRIORITAS UTAMA: Jika ada OTP, TAMPILKAN!)
+            if (hasOtp)
               Row(
                 children: [
                   Expanded(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withOpacity(0.1),
+                        color: (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3), width: 1),
+                        border: Border.all(color: (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.3), width: 1),
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(n.otp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 20, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 4)),
+                        child: Text(n.otp, style: TextStyle(color: (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)), fontSize: 20, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 4)),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   _buildCopyChip(n.otp, isOtp: true),
                 ],
+              )
+            else if (isPending)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 2),
+                child: Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontStyle: FontStyle.italic)),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 2),
+                child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 13, fontStyle: FontStyle.italic)),
               ),
 
             if (hasOtp && n.fullSms.isNotEmpty) ...[
@@ -856,7 +885,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ==========================================
-  // LIVE LOGS & HELPERS (FIXED CRASH)
+  // LIVE LOGS & HELPERS
   // ==========================================
   Widget _buildLiveLogs(AppState appState) {
     return Column(
@@ -905,7 +934,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           )
         else
-          // PERBAIKAN: Gunakan ListView.builder
           ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
