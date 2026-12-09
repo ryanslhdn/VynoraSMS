@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
+import '../utils/constants.dart';
 
 class OverlayWindow extends StatefulWidget {
   const OverlayWindow({super.key});
@@ -13,50 +17,170 @@ class _OverlayWindowState extends State<OverlayWindow> {
   String _platform = '';
   String _range = '';
   String _number = '—';
-  String _otp = 'Waiting fo...';
+  String _otp = 'Waiting...';
   String _fullSms = '';
   bool _isLoading = false;
   List<dynamic> _platforms = [];
-
-  final TextEditingController _rangeController = TextEditingController();
   
-  Offset _position = const Offset(0, 0);
+  final TextEditingController _rangeController = TextEditingController();
+  Timer? _pollingTimer;
+
+  // Variabel untuk Drag
+  Offset _position = Offset.zero;
 
   @override
   void initState() {
     super.initState();
     FlutterOverlayWindow.overlayListener.listen((event) {
-      if (event != null && event is Map && event['type'] == 'update_ui') {
+      if (event != null && event is Map && event['type'] == 'init_overlay') {
         setState(() {
           _server = event["server"] ?? 'ZebraSMS';
           _platforms = event["platforms"] ?? [];
           _platform = event["selectedPlatform"] ?? '';
           _range = event["selectedRange"] ?? '';
-          _number = event["number"] ?? '—';
-          _otp = event["otp"] ?? 'Waiting fo...';
-          _fullSms = event["fullSms"] ?? '';
-          _isLoading = event["isLoading"] ?? false;
-          
-          if (_range.isNotEmpty && _rangeController.text.isEmpty) {
-            _rangeController.text = _range;
-          }
+          _rangeController.text = _range;
         });
+        if (_server == 'ZebraSMS' && _platforms.isEmpty) {
+          _fetchZebraPlatforms();
+        }
       }
     });
   }
 
-  void _sendAction(Map<String, dynamic> action) {
-    FlutterOverlayWindow.shareData(action);
+  // FUNGSI DRAG (Geser Jendela)
+  void _onDragUpdate(DragUpdateDetails details) {
+    _position += details.delta;
+    // Hapus getar (HapticFeedback) agar tidak bergetar saat digeser
+    FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx, _position.dy));
+  }
+
+  // FUNGSI API MANDIRI
+  String get _apiKey => _server == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
+
+  Future<void> _fetchZebraPlatforms() async {
+    try {
+      final res = await http.get(
+        Uri.parse('https://api.zebrasms.com/api/v1/publicapi/liveaccess'),
+        headers: {'MAuth': _apiKey},
+      );
+      final data = jsonDecode(res.body);
+      if (data['meta']['code'] == 0) {
+        setState(() {
+          _platforms = List<Map<String, dynamic>>.from(data['data']['rows']);
+          if (_platforms.isNotEmpty) {
+            _platform = _platforms[0]['sender'];
+            _range = _platforms[0]['ranges'][0];
+            _rangeController.text = _range;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint("Error fetch platforms: $e");
+    }
+  }
+
+  Future<void> _getNumber() async {
+    setState(() {
+      _isLoading = true;
+      _number = 'Meminta...';
+      _otp = 'Waiting...';
+      _fullSms = '';
+    });
+    
+    _pollingTimer?.cancel();
+    String rangeToUse = _rangeController.text.isNotEmpty ? _rangeController.text : _range;
+
+    try {
+      if (_server == 'ZebraSMS') {
+        final res = await http.post(
+          Uri.parse('https://api.zebrasms.com/api/v1/publicapi/getnum'),
+          headers: {'MAuth': _apiKey, 'Content-Type': 'application/json'},
+          body: jsonEncode({'range': rangeToUse}),
+        );
+        final data = jsonDecode(res.body);
+        if (data['meta']['code'] == 0) {
+          setState(() => _number = data['data']['rows'][0]['number']);
+          _startPollingZebra();
+        } else {
+          setState(() => _number = 'Gagal ambil nomor');
+        }
+      } else {
+        final res = await http.post(
+          Uri.parse('https://v1mknetwork.com/api/v3/public/getnum/number'),
+          headers: {'mknetwork-key': _apiKey, 'Content-Type': 'application/json'},
+          body: jsonEncode({'range': rangeToUse}),
+        );
+        final data = jsonDecode(res.body);
+        if (data['meta']['code'] == 200) {
+          setState(() => _number = data['data']['number']);
+          _startPollingMk(data['data']['request_id']);
+        } else {
+          setState(() => _number = 'Gagal ambil nomor');
+        }
+      }
+    } catch (e) {
+      setState(() => _number = 'Error koneksi');
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  void _startPollingZebra() {
+    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
+      try {
+        final res = await http.get(
+          Uri.parse('https://api.zebrasms.com/api/v1/publicapi/getupdate'),
+          headers: {'MAuth': _apiKey},
+        );
+        final data = jsonDecode(res.body);
+        if (data['data'] != null && data['data']['rows'].isNotEmpty) {
+          final latest = data['data']['rows'][0];
+          if (latest['number'] == _number) {
+            _handleNewOtp(latest['message']);
+            timer.cancel();
+          }
+        }
+      } catch (e) { timer.cancel(); }
+    });
+  }
+
+  void _startPollingMk(int requestId) {
+    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
+      try {
+        final res = await http.post(
+          Uri.parse('https://v1mknetwork.com/api/v3/public/check/status'),
+          headers: {'mknetwork-key': _apiKey, 'Content-Type': 'application/json'},
+          body: jsonEncode({'request_ids': [requestId]}),
+        );
+        final data = jsonDecode(res.body);
+        if (data['data'] != null && data['data']['results'].isNotEmpty) {
+          final status = data['data']['results'][0];
+          if (status['status'] == 'success' || status['status'] == 'multiple') {
+            _handleNewOtp(status['full_sms']);
+            timer.cancel();
+          }
+        }
+      } catch (e) { timer.cancel(); }
+    });
+  }
+
+  void _handleNewOtp(String fullMsg) {
+    RegExp regExp = RegExp(r'\b\d{4,8}\b');
+    Match? match = regExp.firstMatch(fullMsg);
+    String extractedOtp = match != null ? match.group(0)! : fullMsg;
+
+    setState(() {
+      _otp = extractedOtp;
+      _fullSms = fullMsg;
+    });
+    Clipboard.setData(ClipboardData(text: extractedOtp));
+    // Getar hanya saat OTP masuk, bukan saat digeser
+    HapticFeedback.heavyImpact(); 
   }
 
   Future<void> _copyToClipboard(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
-  }
-
-  void _onDragUpdate(DragUpdateDetails details) {
-    _position += details.delta;
-    // PERBAIKAN: Hapus .toInt() karena parameter yang diminta adalah double
-    FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx, _position.dy));
+    HapticFeedback.lightImpact();
   }
 
   @override
@@ -75,9 +199,8 @@ class _OverlayWindowState extends State<OverlayWindow> {
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 15)],
         ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            // DRAG HANDLE
+            // ================= DRAG HANDLE (Area Geser) =================
             GestureDetector(
               onPanUpdate: _onDragUpdate,
               child: Container(
@@ -97,7 +220,10 @@ class _OverlayWindowState extends State<OverlayWindow> {
                       ],
                     ),
                     InkWell(
-                      onTap: () => FlutterOverlayWindow.closeOverlay(),
+                      onTap: () {
+                        _pollingTimer?.cancel();
+                        FlutterOverlayWindow.closeOverlay();
+                      },
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
                         padding: const EdgeInsets.all(4),
@@ -110,8 +236,8 @@ class _OverlayWindowState extends State<OverlayWindow> {
               ),
             ),
 
-            // KONTEN
-            Flexible(
+            // ================= KONTEN (Bisa di-scroll) =================
+            Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.all(14.0),
@@ -133,7 +259,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                         onChanged: (val) {
                           if (val != null && val != _server) {
                             setState(() => _server = val);
-                            _sendAction({"type": "action", "action": "change_server", "server": val});
+                            if (val == 'ZebraSMS') _fetchZebraPlatforms();
                           }
                         },
                       ),
@@ -165,7 +291,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
                                 _range = p['ranges'][0];
                                 _rangeController.text = _range;
                               });
-                              _sendAction({"type": "action", "action": "change_platform", "platform": val, "range": p['ranges'][0]});
                             }
                           },
                         ),
@@ -177,7 +302,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
                       controller: _rangeController,
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       cursorColor: Colors.white,
-                      keyboardType: TextInputType.text,
                       decoration: InputDecoration(
                         hintText: "Custom Range (e.g. 23762XXX)",
                         hintStyle: const TextStyle(color: Colors.white54, fontSize: 12),
@@ -187,7 +311,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                       ),
-                      onChanged: (val) => _range = val,
                     ),
                     const SizedBox(height: 12),
 
@@ -201,11 +324,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
-                        onPressed: _isLoading ? null : () {
-                          // Set loading langsung di UI lokal
-                          setState(() => _isLoading = true);
-                          _sendAction({"type": "action", "action": "get_number", "range": _rangeController.text});
-                        },
+                        onPressed: _isLoading ? null : _getNumber,
                         child: _isLoading 
                           ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
                           : const Text("GET NUMBER", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
@@ -262,6 +381,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 10),
                   ],
                 ),
               ),
