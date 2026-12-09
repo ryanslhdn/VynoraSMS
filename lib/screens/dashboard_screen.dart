@@ -59,7 +59,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ],
                     ),
-                    
                     if (appState.selectedServer == 'ZebraSMS' && appState.platforms.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12.0),
@@ -81,7 +80,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           },
                         ),
                       ),
-
                     TextField(
                       controller: _rangeController,
                       decoration: const InputDecoration(labelText: "Atau Custom Range (e.g. 23762XXX)"),
@@ -96,7 +94,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            
             Card(
               color: const Color(0xFF3D1C5A),
               child: Padding(
@@ -145,11 +142,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onPressed: () async {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
                               if (!await FlutterOverlayWindow.isActive()) {
-                                // UKURAN DIPERBESAR AGAR SEMUA KONTEN MUAT TANPA SCROLL
                                 await FlutterOverlayWindow.showOverlay(
-                                  height: 550, 
-                                  width: 330,
-                                  enableDrag: true,
+                                  height: 620, 
+                                  width: 360,
+                                  enableDrag: false, // KUNCI: MATIKAN DRAG AGAR KLIK & SCROLL BERFUNGSI
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
                                   flag: OverlayFlag.focusPointer, 
@@ -176,7 +172,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            
             const Text("LIVE LOGS", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Expanded(
