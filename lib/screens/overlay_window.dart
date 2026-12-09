@@ -55,7 +55,8 @@ class _OverlayWindowState extends State<OverlayWindow> {
 
   void _onDragUpdate(DragUpdateDetails details) {
     _position += details.delta;
-    FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx.toInt(), _position.dy.toInt()));
+    // PERBAIKAN: Hapus .toInt() karena parameter yang diminta adalah double
+    FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx, _position.dy));
   }
 
   @override
@@ -190,7 +191,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                     ),
                     const SizedBox(height: 12),
 
-                    // TOMBOL GET NUMBER (DIPERBAIKI)
+                    // TOMBOL GET NUMBER
                     SizedBox(
                       width: double.infinity,
                       height: 40,
@@ -201,7 +202,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         onPressed: _isLoading ? null : () {
-                          // Set loading langsung di UI lokal agar user tahu tombolnya bekerja
+                          // Set loading langsung di UI lokal
                           setState(() => _isLoading = true);
                           _sendAction({"type": "action", "action": "get_number", "range": _rangeController.text});
                         },
