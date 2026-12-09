@@ -60,12 +60,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
                     
-                    // DROPDOWN PLATFORM BARU
                     if (appState.selectedServer == 'ZebraSMS' && appState.platforms.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12.0),
                         child: DropdownButtonFormField<String>(
-                          value: appState.selectedPlatform,
+                          value: appState.selectedPlatform.isNotEmpty ? appState.selectedPlatform : null,
                           decoration: const InputDecoration(labelText: "Pilih Platform", contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 5)),
                           dropdownColor: const Color(0xFF2C2C44),
                           items: appState.platforms.map((p) {
@@ -98,7 +97,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
-            // CARD NOMOR & OTP (Sama seperti sebelumnya)
             Card(
               color: const Color(0xFF3D1C5A),
               child: Padding(
@@ -147,17 +145,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onPressed: () async {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
                               if (!await FlutterOverlayWindow.isActive()) {
+                                // GUNAKAN FLAG DEFAULT AGAR BISA DIKLIK
                                 await FlutterOverlayWindow.showOverlay(
-                                  height: 450, // Ukuran diperbesar mirip Zebra
-                                  width: 350,
+                                  height: 520, // Ukuran disesuaikan agar muat semua tombol
+                                  width: 320,
                                   enableDrag: true,
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
-                                  flag: OverlayFlag.defaultFlag,
+                                  flag: OverlayFlag.defaultFlag, // Kunci agar bisa di-klik
                                   visibility: NotificationVisibility.visibilityPublic,
                                   positionGravity: PositionGravity.auto,
                                   startPosition: const OverlayPosition(0, 0),
                                 );
+                                // Beri jeda sebentar agar overlay siap, lalu kirim data
+                                Future.delayed(const Duration(milliseconds: 500), () {
+                                  appState.updateSettings(appState.selectedServer, appState.useCustomApi, appState.customApiKey);
+                                });
                               } else {
                                 await FlutterOverlayWindow.closeOverlay();
                               }
@@ -175,7 +178,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
-            // LIVE LOGS
             const Text("LIVE LOGS", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Expanded(
