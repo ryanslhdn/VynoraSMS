@@ -408,25 +408,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ==========================================
-  // ZEBRA/MK ACTIVE NUMBERS LIST
+  // ZEBRA/MK ACTIVE NUMBERS LIST (THE BEAUTIFUL CARDS)
   // ==========================================
   Widget _buildActiveNumbersList(AppState appState) {
     final filtered = appState.activeNumbers.where((n) => n.server == appState.selectedServer).toList();
     if (filtered.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        decoration: BoxDecoration(color: Colors.white.withOpacity(0.02), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(0.05))),
-        child: const Center(
-          child: Column(
-            children: [
-              Icon(Icons.phone_iphone, color: VynoraTheme.textMuted, size: 36),
-              SizedBox(height: 10),
-              Text("No active numbers", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 13)),
-              Text("Tap GET NUMBER to request", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 10)),
-            ],
-          ),
-        ),
-      );
+      return const SizedBox();
     }
 
     return Column(
@@ -443,126 +430,136 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        ...filtered.map((n) => _buildNumberCard(appState, n)),
+        
+        // MENGGUNAKAN COLUMN AGAR TIDAK BENTROK DENGAN SCROLL
+        ...filtered.map((n) => _buildNumberCard(appState, n)).toList(),
       ],
     );
   }
 
   Widget _buildNumberCard(AppState appState, ActiveNumber n) {
+    final hasOtp = n.status == 'success' && n.otp.isNotEmpty;
     final isPending = n.status == 'pending' && !n.isExpired;
-    final isSuccess = n.status == 'success';
-    
-    Color statusColor = isSuccess ? const Color(0xFF10B981) : isPending ? const Color(0xFF3B82F6) : Colors.redAccent;
-    String statusText = isSuccess ? "SUCCESS" : isPending ? "PENDING" : "EXPIRED";
+    final isExpired = n.status == 'expired' || n.isExpired;
+
+    final statusColor = hasOtp ? const Color(0xFF10B981) : isPending ? const Color(0xFFF59E0B) : Colors.redAccent;
+    final statusLabel = hasOtp ? "SUCCESS" : isPending ? "WAITING" : "EXPIRED";
 
     String timerText = "--:--";
-    double progress = 0;
     if (isPending) {
-      final total = 20 * 60; // Approximate max for progress bar
       final left = n.timeLeft.inSeconds;
       final m = (left ~/ 60).toString().padLeft(2, '0');
       final s = (left % 60).toString().padLeft(2, '0');
       timerText = "$m:$s";
-      progress = (left / total).clamp(0.0, 1.0);
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isSuccess ? const Color(0xFF10B981).withOpacity(0.3) : isPending ? Colors.white.withOpacity(0.08) : Colors.redAccent.withOpacity(0.2),
-          width: 1,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: hasOtp 
+            ? [const Color(0xFF10B981).withOpacity(0.08), Colors.white.withOpacity(0.02)]
+            : [Colors.white.withOpacity(0.04), Colors.white.withOpacity(0.01)],
         ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: hasOtp ? const Color(0xFF10B981).withOpacity(0.4) : Colors.white.withOpacity(0.08), width: 1.5),
+        boxShadow: hasOtp ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.15), blurRadius: 30, spreadRadius: 2)] : null,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(n.number, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
-                ),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: n.number));
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Number copied")));
-                  },
-                  child: const Icon(Icons.copy, color: VynoraTheme.textSecondary, size: 16),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => appState.deleteActiveNumber(n.id),
-                  child: const Icon(Icons.close, color: VynoraTheme.textMuted, size: 18),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
+            // Header Status
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: statusColor.withOpacity(0.15), borderRadius: BorderRadius.circular(6)),
-                  child: Text(statusText, style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
-                ),
-                if (isPending)
-                  Row(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: statusColor.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+                  child: Row(
                     children: [
-                      const Icon(Icons.timer_outlined, color: Color(0xFF3B82F6), size: 14),
-                      const SizedBox(width: 4),
-                      Text(timerText, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 13, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                      _buildPulseDot(statusColor, isPending),
+                      const SizedBox(width: 8),
+                      Text(statusLabel, style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
                     ],
-                  )
-                else
-                  Text(n.range, style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 10)),
-              ],
-            ),
-            if (isPending) ...[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  backgroundColor: Colors.white10,
-                  valueColor: const AlwaysStoppedAnimation(Color(0xFF3B82F6)),
-                  minHeight: 4,
+                  ),
                 ),
-              ),
-            ],
-            if (isSuccess) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
-                ),
-                child: Row(
+                Row(
                   children: [
-                    Expanded(
-                      child: Text(n.otp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 22, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 4)),
-                    ),
+                    if (isPending) ...[
+                      const Icon(Icons.timer_outlined, color: Color(0xFFF59E0B), size: 14),
+                      const SizedBox(width: 4),
+                      Text(timerText, style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 13, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                      const SizedBox(width: 12),
+                    ],
                     GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: n.otp));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("OTP copied")));
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
-                        child: const Icon(Icons.copy, color: Color(0xFF10B981), size: 16),
-                      ),
+                      onTap: () => appState.deleteActiveNumber(n.id),
+                      child: const Icon(Icons.close, color: VynoraTheme.textMuted, size: 18),
                     ),
                   ],
                 ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // Number
+            const Text("YOUR NUMBER", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(child: Text(n.number, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, fontFamily: 'monospace'), overflow: TextOverflow.ellipsis)),
+                _buildCopyChip(n.number),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // OTP / Status
+            const Text("VERIFICATION CODE", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+            const SizedBox(height: 8),
+            
+            if (isPending)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 4),
+                child: Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 16, fontStyle: FontStyle.italic)),
+              )
+            else if (isExpired)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 4),
+                child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 16, fontStyle: FontStyle.italic)),
+              )
+            else if (hasOtp)
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3), width: 1),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(n.otp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 28, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 6)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  _buildCopyChip(n.otp, isOtp: true),
+                ],
+              ),
+
+            // Full SMS (only if success)
+            if (hasOtp && n.fullSms.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white.withOpacity(0.05))),
+                child: Text(n.fullSms, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, height: 1.5)),
               ),
             ],
           ],
@@ -834,7 +831,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               child: Text(appState.currentLamixOtp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 28, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 6)),
                             ),
                           )
-                        : Text(appState.currentLamixOtp, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 16, fontStyle: FontStyle.italic)),
+                        : const Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 16, fontStyle: FontStyle.italic)),
                   ),
                 ),
                 if (hasOtp) ...[
@@ -907,44 +904,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: appState.liveLogs.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, i) {
-              final log = appState.liveLogs[i];
-              return Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.04),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withOpacity(0.06)),
+          // MENGGUNAKAN COLUMN AGAR TIDAK BENTROK SCROLL
+          ...appState.liveLogs.map((log) => Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.04),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withOpacity(0.06)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(log.number, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
-                          const SizedBox(height: 4),
-                          Text("${log.server} • ${log.time}", style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10)),
-                        ],
-                      ),
-                    ),
-                    Text(log.pureOtp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 18, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 2)),
-                  ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(log.number, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                      const SizedBox(height: 4),
+                      Text("${log.server} • ${log.time}", style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10)),
+                    ],
+                  ),
                 ),
-              );
-            },
-          ),
+                Text(log.pureOtp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 18, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 2)),
+              ],
+            ),
+          )).toList(),
       ],
     );
   }
