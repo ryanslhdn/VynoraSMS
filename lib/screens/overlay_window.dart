@@ -25,12 +25,10 @@ class _OverlayWindowState extends State<OverlayWindow> {
   final TextEditingController _rangeController = TextEditingController();
   Timer? _pollingTimer;
 
-  // State untuk feedback Copy
   String? _copiedIndicator; 
   String? _toastMessage;
 
-  // State untuk Drag Manual
-  Offset _position = const Offset(100, 100); // Sesuaikan dengan startPosition
+  Offset _position = const Offset(100, 100);
   DateTime _lastDragTime = DateTime.now();
 
   @override
@@ -52,11 +50,10 @@ class _OverlayWindowState extends State<OverlayWindow> {
     });
   }
 
-  // FUNGSI DRAG MANUAL DENGAN THROTTLE (ANTI GETAR)
+  // FUNGSI DRAG MANUAL DI HEADER
   void _onDragUpdate(DragUpdateDetails details) {
     _position += details.delta;
     final now = DateTime.now();
-    // Hanya update posisi setiap 16ms agar tidak memberatkan sistem (mulus)
     if (now.difference(_lastDragTime).inMilliseconds >= 16) {
       _lastDragTime = now;
       FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx, _position.dy));
@@ -181,7 +178,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
       _otp = extractedOtp;
       _fullSms = fullMsg;
     });
-    _copyToClipboard(extractedOtp, 'otp'); // Auto copy OTP
+    _copyToClipboard(extractedOtp, 'otp');
     HapticFeedback.heavyImpact(); 
   }
 
@@ -218,14 +215,14 @@ class _OverlayWindowState extends State<OverlayWindow> {
       behavior: HitTestBehavior.opaque,
       onTap: () => _copyToClipboard(value, type),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isCopied ? Colors.green.withOpacity(0.6) : Colors.white.withOpacity(0.2),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
-          isCopied ? "✓ Tersalin" : "Copy",
-          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+          isCopied ? "✓" : "Copy",
+          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
         ),
       ),
     );
@@ -252,8 +249,10 @@ class _OverlayWindowState extends State<OverlayWindow> {
                 boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 15)],
               ),
               child: Column(
+                // KUNCI: Kita gunakan Column biasa tanpa Scroll agar pas di layar
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // DRAG HANDLE (Hanya di sini yang bisa digeser)
+                  // DRAG HANDLE
                   GestureDetector(
                     onPanUpdate: _onDragUpdate,
                     child: Container(
@@ -289,139 +288,144 @@ class _OverlayWindowState extends State<OverlayWindow> {
                     ),
                   ),
 
-                  // KONTEN (Bisa di-scroll dan input)
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.all(14.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // DROPDOWN SERVER
+                  // KONTEN DENGAN PADDING YANG SANGAT KECIL AGAR MUAT SEMUA
+                  Padding(
+                    padding: const EdgeInsets.all(10.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // DROPDOWN SERVER
+                        Container(
+                          height: 35,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
+                          child: DropdownButton<String>(
+                            value: _server,
+                            isExpanded: true,
+                            dropdownColor: const Color(0xFF421C94),
+                            underline: const SizedBox(),
+                            icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
+                            style: const TextStyle(color: Colors.white, fontSize: 12),
+                            items: ['ZebraSMS', 'MKNetwork'].map((val) => DropdownMenuItem(value: val, child: Text(val))).toList(),
+                            onChanged: (val) {
+                              if (val != null && val != _server) {
+                                setState(() => _server = val);
+                                if (val == 'ZebraSMS') _fetchZebraPlatforms();
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+
+                        // DROPDOWN PLATFORM
+                        if (_server == 'ZebraSMS' && _platforms.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+                            height: 35,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
                             child: DropdownButton<String>(
-                              value: _server,
+                              value: _platform.isNotEmpty ? _platform : null,
                               isExpanded: true,
                               dropdownColor: const Color(0xFF421C94),
                               underline: const SizedBox(),
                               icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
-                              style: const TextStyle(color: Colors.white, fontSize: 13),
-                              items: ['ZebraSMS', 'MKNetwork'].map((val) => DropdownMenuItem(value: val, child: Text(val))).toList(),
+                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                              hint: const Text("Pilih Platform", style: TextStyle(color: Colors.white54, fontSize: 12)),
+                              items: _platforms.map((p) => DropdownMenuItem<String>(
+                                value: p['sender'].toString(),
+                                child: Text(p['sender'].toString()),
+                              )).toList(),
                               onChanged: (val) {
-                                if (val != null && val != _server) {
-                                  setState(() => _server = val);
-                                  if (val == 'ZebraSMS') _fetchZebraPlatforms();
+                                if (val != null) {
+                                  final p = _platforms.firstWhere((element) => element['sender'] == val);
+                                  setState(() {
+                                    _platform = val;
+                                    _range = p['ranges'][0];
+                                    _rangeController.text = _range;
+                                  });
                                 }
                               },
                             ),
                           ),
-                          const SizedBox(height: 8),
+                        const SizedBox(height: 6),
 
-                          // DROPDOWN PLATFORM
-                          if (_server == 'ZebraSMS' && _platforms.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                              decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
-                              child: DropdownButton<String>(
-                                value: _platform.isNotEmpty ? _platform : null,
-                                isExpanded: true,
-                                dropdownColor: const Color(0xFF421C94),
-                                underline: const SizedBox(),
-                                icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
-                                style: const TextStyle(color: Colors.white, fontSize: 13),
-                                hint: const Text("Pilih Platform", style: TextStyle(color: Colors.white54, fontSize: 13)),
-                                items: _platforms.map((p) => DropdownMenuItem<String>(
-                                  value: p['sender'].toString(),
-                                  child: Text(p['sender'].toString()),
-                                )).toList(),
-                                onChanged: (val) {
-                                  if (val != null) {
-                                    final p = _platforms.firstWhere((element) => element['sender'] == val);
-                                    setState(() {
-                                      _platform = val;
-                                      _range = p['ranges'][0];
-                                      _rangeController.text = _range;
-                                    });
-                                  }
-                                },
-                              ),
-                            ),
-                          const SizedBox(height: 8),
-
-                          // INPUT RANGE
-                          TextField(
+                        // INPUT RANGE
+                        SizedBox(
+                          height: 35,
+                          child: TextField(
                             controller: _rangeController,
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            style: const TextStyle(color: Colors.white, fontSize: 12),
                             cursorColor: Colors.white,
-                            keyboardType: TextInputType.text,
                             decoration: InputDecoration(
-                              hintText: "Custom Range (e.g. 23762XXX)",
-                              hintStyle: const TextStyle(color: Colors.white54, fontSize: 12),
+                              hintText: "Custom Range",
+                              hintStyle: const TextStyle(color: Colors.white54, fontSize: 11),
                               filled: true,
                               fillColor: Colors.white.withOpacity(0.1),
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                             ),
                           ),
-                          const SizedBox(height: 12),
+                        ),
+                        const SizedBox(height: 8),
 
-                          // TOMBOL GET NUMBER
-                          SizedBox(
-                            width: double.infinity,
-                            height: 40,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF8E24AA),
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              ),
-                              onPressed: _isLoading ? null : _getNumber,
-                              child: _isLoading 
-                                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
-                                : const Text("GET NUMBER", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                        // TOMBOL GET NUMBER
+                        SizedBox(
+                          width: double.infinity,
+                          height: 35,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF8E24AA),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
+                            onPressed: _isLoading ? null : _getNumber,
+                            child: _isLoading 
+                              ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
+                              : const Text("GET NUMBER", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           ),
-                          
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 10.0),
-                            child: Divider(color: Colors.white24, height: 1),
-                          ),
+                        ),
+                        
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8.0),
+                          child: Divider(color: Colors.white24, height: 1),
+                        ),
 
-                          // NOMOR
-                          const Text("YOUR NUMBER", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(child: Text(_number, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
-                              _buildCopyButton(_number, 'number'),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          
-                          // OTP
-                          const Text("VERIFICATION CODE", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(child: Text(_otp, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic))),
-                              _buildCopyButton(_otp, 'otp'),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          
-                          // FULL SMS
+                        // NOMOR
+                        const Text("YOUR NUMBER", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 2),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(child: Text(_number, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold))),
+                            _buildCopyButton(_number, 'number'),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        
+                        // OTP
+                        const Text("VERIFICATION CODE", style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 2),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(child: Text(_otp, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic))),
+                            _buildCopyButton(_otp, 'otp'),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        
+                        // FULL SMS (Hanya tampil jika ada, max 2 baris agar tidak makan tempat)
+                        if (_fullSms.isNotEmpty)
                           Text(
-                            _fullSms.isNotEmpty ? _fullSms : "Waiting for SMS...",
-                            style: const TextStyle(color: Colors.white54, fontSize: 10),
-                            maxLines: 3,
+                            _fullSms,
+                            style: const TextStyle(color: Colors.white54, fontSize: 9),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 10),
-                        ],
-                      ),
+                        if (_fullSms.isEmpty)
+                          const Text("Waiting for SMS...", style: TextStyle(color: Colors.white54, fontSize: 9)),
+                      ],
                     ),
                   ),
                 ],
@@ -436,7 +440,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                 right: 0,
                 child: Center(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.black87,
                       borderRadius: BorderRadius.circular(20),
@@ -445,9 +449,9 @@ class _OverlayWindowState extends State<OverlayWindow> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.check_circle, color: Colors.greenAccent, size: 14),
-                        const SizedBox(width: 6),
-                        Text(_toastMessage!, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                        const Icon(Icons.check_circle, color: Colors.greenAccent, size: 12),
+                        const SizedBox(width: 4),
+                        Text(_toastMessage!, style: const TextStyle(color: Colors.white, fontSize: 10)),
                       ],
                     ),
                   ),
