@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,7 +58,7 @@ class AppState extends ChangeNotifier {
   }
 
   String get activeApiKey {
-    if (useCustomApi && customApiKey.isNotEmpty) return customApiKey;
+    if (useCustomApi && customApiKey.isNotEmpty) return customApiKey.trim();
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
@@ -86,6 +87,7 @@ class AppState extends ChangeNotifier {
         selectedRange = '';
       }
     } else {
+      // === MK Network ===
       platforms.clear();
       selectedPlatform = '';
       selectedRange = '';
@@ -98,43 +100,98 @@ class AppState extends ChangeNotifier {
 
       final res = await ApiService.getMkAccessList(activeApiKey);
       isMkLoading = false;
-      
+
       if (res == null) {
         mkError = 'No response from server';
-      } else if (res['meta'] != null && res['meta']['code'] == 200) {
-        final items = res['data']?['items'];
-        if (items is List && items.isNotEmpty) {
-          mkRanges = List<Map<String, dynamic>>.from(items);
-          debugPrint('MK loaded ${mkRanges.length} items, first: ${mkRanges[0]}');
-          
-          // Cari yang punya range valid
-          final valid = mkRanges.where((r) => r['range'] != null && r['range'].toString().isNotEmpty).toList();
-          if (valid.isNotEmpty) {
-            selectedMkRange = valid[0]['range'].toString();
-            mkError = '';
-          } else {
-            // Ada data tapi formatnya aneh
-            mkError = 'Invalid data format from API. First item keys: ${mkRanges[0].keys.join(",")}';
-          }
-        } else {
-          mkError = 'API returned empty items list';
-        }
-      } else {
-        final code = res['meta']?['code'];
+        notifyListeners();
+        return;
+      }
+
+      final metaCode = res['meta'] is Map ? res['meta']['code'] : null;
+      final statusCode = res['_status_code'];
+      final rawBody = res['_raw_body']?.toString() ?? '';
+
+      if (metaCode != 200) {
         final msg = res['message']?.toString() ?? '';
-        if (code == 401 || code == 403) {
-          mkError = 'API key invalid or expired. Please set your real MK API key in Settings.';
-        } else {
-          mkError = msg.isNotEmpty ? msg : 'Failed to load (code: $code)';
+        mkError = 'HTTP $statusCode | code=$metaCode | $msg\n\nResponse: ${_truncate(rawBody, 200)}';
+        notifyListeners();
+        return;
+      }
+
+      // === Try ALL possible parsing paths ===
+      List<Map<String, dynamic>> parsedItems = [];
+
+      // Path 1: data.items
+      if (res['data'] is Map && res['data']['items'] is List) {
+        parsedItems = _toMapList(res['data']['items'] as List);
+      }
+      // Path 2: data is array
+      else if (res['data'] is List) {
+        parsedItems = _toMapList(res['data'] as List);
+      }
+      // Path 3: data.ranges
+      else if (res['data'] is Map && res['data']['ranges'] is List) {
+        parsedItems = _toMapList(res['data']['ranges'] as List);
+      }
+      // Path 4: items at root
+      else if (res['items'] is List) {
+        parsedItems = _toMapList(res['items'] as List);
+      }
+      // Path 5: ranges at root
+      else if (res['ranges'] is List) {
+        parsedItems = _toMapList(res['ranges'] as List);
+      }
+
+      if (parsedItems.isEmpty) {
+        mkError = 'No items found in response (HTTP $statusCode).\n\nRaw: ${_truncate(rawBody, 300)}';
+        notifyListeners();
+        return;
+      }
+
+      // Find the key that holds range prefix
+      // Try common field names: range, prefix, range_prefix, number_prefix
+      String? rangeField;
+      for (final field in ['range', 'prefix', 'range_prefix', 'number_prefix', 'code']) {
+        if (parsedItems.any((item) => item[field] != null && item[field].toString().isNotEmpty)) {
+          rangeField = field;
+          break;
         }
       }
+
+      if (rangeField == null) {
+        // No range field found — show what keys DO exist
+        final sampleKeys = parsedItems[0].keys.join(', ');
+        mkError = 'Got ${parsedItems.length} items but no "range" field.\n\nAvailable keys: [$sampleKeys]\n\nFirst item: ${_truncate(parsedItems[0].toString(), 200)}';
+        notifyListeners();
+        return;
+      }
+
+      // Normalize: copy range field to "range" key for consistency
+      if (rangeField != 'range') {
+        for (var item in parsedItems) {
+          item['range'] = item[rangeField];
+        }
+      }
+
+      mkRanges = parsedItems;
+      selectedMkRange = mkRanges[0]['range'].toString();
+      mkError = '';
+      debugPrint('MK loaded ${mkRanges.length} items, first range: $selectedMkRange');
     }
     notifyListeners();
   }
 
+  List<Map<String, dynamic>> _toMapList(List list) {
+    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  String _truncate(String s, int max) {
+    if (s.length <= max) return s;
+    return '${s.substring(0, max)}...';
+  }
+
   void setZebraPlatform(String platform) {
     selectedPlatform = platform;
-    // Auto-select first range of new platform
     final p = platforms.firstWhere(
       (element) => element['sender'].toString() == platform,
       orElse: () => platforms.isNotEmpty ? platforms[0] : <String, dynamic>{},
