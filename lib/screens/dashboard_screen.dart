@@ -143,9 +143,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             if (await FlutterOverlayWindow.isPermissionGranted()) {
                               if (!await FlutterOverlayWindow.isActive()) {
                                 await FlutterOverlayWindow.showOverlay(
-                                  height: 620, 
-                                  width: 360,
-                                  enableDrag: false, // KUNCI: MATIKAN DRAG AGAR KLIK & SCROLL BERFUNGSI
+                                  height: 520, 
+                                  width: 340,
+                                  enableDrag: false, // MATIKAN DRAG NATIVE
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
                                   flag: OverlayFlag.focusPointer, 
@@ -153,8 +153,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   positionGravity: PositionGravity.auto,
                                   startPosition: const OverlayPosition(0, 0),
                                 );
+                                // Kirim data awal ke overlay setelah muncul
                                 Future.delayed(const Duration(milliseconds: 500), () {
-                                  appState.updateSettings(appState.selectedServer, appState.useCustomApi, appState.customApiKey);
+                                  FlutterOverlayWindow.shareData({
+                                    "type": "init_overlay",
+                                    "server": appState.selectedServer,
+                                    "platforms": appState.platforms,
+                                    "selectedPlatform": appState.selectedPlatform,
+                                    "selectedRange": appState.selectedRange,
+                                  });
                                 });
                               } else {
                                 await FlutterOverlayWindow.closeOverlay();
