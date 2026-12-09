@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  // --- ZEBRA SMS ---
+  // === ZEBRA ===
   static Future<Map<String, dynamic>?> getZebraLiveAccess(String apiKey) async {
     try {
       final res = await http.get(
@@ -11,10 +11,7 @@ class ApiService {
         headers: {'MAuth': apiKey},
       );
       return jsonDecode(res.body);
-    } catch (e) {
-      debugPrint('Zebra LiveAccess error: $e');
-      return null;
-    }
+    } catch (e) { return null; }
   }
 
   static Future<Map<String, dynamic>?> requestZebraNumber(String apiKey, String range) async {
@@ -38,24 +35,11 @@ class ApiService {
     } catch (e) { return null; }
   }
 
-  // --- MK NETWORK: Defensive parsing + raw body preserved ---
+  // === MK ===
   static Future<Map<String, dynamic>?> getMkAccessList(String apiKey) async {
     try {
-      // NO limit param — let API use default (avoid potential API bug)
       final url = 'https://v1mknetwork.com/api/v3/public/access_list';
-      debugPrint('MK URL: $url');
-
-      final res = await http.get(
-        Uri.parse(url),
-        headers: {
-          'mknetwork-key': apiKey.trim(),
-          'Accept': 'application/json',
-        },
-      );
-
-      debugPrint('MK Status: ${res.statusCode}');
-      debugPrint('MK Body (first 800 chars): ${res.body.length > 800 ? res.body.substring(0, 800) : res.body}');
-
+      final res = await http.get(Uri.parse(url), headers: {'mknetwork-key': apiKey.trim(), 'Accept': 'application/json'});
       Map<String, dynamic> parsed;
       try {
         final decoded = jsonDecode(res.body);
@@ -63,19 +47,11 @@ class ApiService {
       } catch (e) {
         parsed = {'meta': {'code': -2}, 'message': 'Non-JSON response'};
       }
-
-      // Attach raw body + status for debug
       parsed['_raw_body'] = res.body;
       parsed['_status_code'] = res.statusCode;
       return parsed;
     } catch (e) {
-      debugPrint('MK exception: $e');
-      return {
-        'meta': {'code': -1},
-        'message': 'Exception: $e',
-        '_raw_body': e.toString(),
-        '_status_code': 0,
-      };
+      return {'meta': {'code': -1}, 'message': 'Exception: $e', '_raw_body': e.toString(), '_status_code': 0};
     }
   }
 
@@ -83,10 +59,7 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('https://v1mknetwork.com/api/v3/public/getnum/number'),
-        headers: {
-          'mknetwork-key': apiKey.trim(),
-          'Content-Type': 'application/json',
-        },
+        headers: {'mknetwork-key': apiKey.trim(), 'Content-Type': 'application/json'},
         body: jsonEncode({'range': range}),
       );
       return jsonDecode(res.body);
@@ -97,13 +70,74 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('https://v1mknetwork.com/api/v3/public/check/status'),
-        headers: {
-          'mknetwork-key': apiKey.trim(),
-          'Content-Type': 'application/json',
-        },
+        headers: {'mknetwork-key': apiKey.trim(), 'Content-Type': 'application/json'},
         body: jsonEncode({'request_ids': [requestId]}),
       );
       return jsonDecode(res.body);
     } catch (e) { return null; }
+  }
+
+  // === LAMIX ===
+  static Future<Map<String, dynamic>?> getLamixMessages(
+    String token,
+    String number, {
+    int limit = 20,
+    DateTime? from,
+  }) async {
+    try {
+      final cleanNumber = number.replaceAll(RegExp(r'[^0-9]'), '');
+      final params = <String, String>{'number': cleanNumber, 'limit': limit.toString()};
+      if (from != null) params['from'] = from.toUtc().toIso8601String();
+
+      final uri = Uri.https('panel.lamix.org', '/api/v1/messages', params);
+      final res = await http.get(uri, headers: {
+        'Authorization': 'Bearer ${token.trim()}',
+        'Accept': 'application/json',
+      });
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      return {'_error': true, '_status_code': res.statusCode, '_body': res.body};
+    } catch (e) {
+      return {'_error': true, '_message': e.toString(), '_status_code': 0};
+    }
+  }
+
+  // Get user's Lamix numbers (paginated)
+  static Future<Map<String, dynamic>?> getLamixNumbers(
+    String token, {
+    String? after,
+    int limit = 500,
+  }) async {
+    try {
+      final params = <String, String>{'limit': limit.toString()};
+      if (after != null && after.isNotEmpty) params['after'] = after;
+
+      final uri = Uri.https('panel.lamix.org', '/api/v1/numbers', params);
+      final res = await http.get(uri, headers: {
+        'Authorization': 'Bearer ${token.trim()}',
+        'Accept': 'application/json',
+      });
+
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body);
+      }
+      return {'_error': true, '_status_code': res.statusCode, '_body': res.body};
+    } catch (e) {
+      return {'_error': true, '_message': e.toString(), '_status_code': 0};
+    }
+  }
+
+  // Get user's Lamix ranges (for country names)
+  static Future<Map<String, dynamic>?> getLamixRanges(String token) async {
+    try {
+      final uri = Uri.https('panel.lamix.org', '/api/v1/ranges');
+      final res = await http.get(uri, headers: {
+        'Authorization': 'Bearer ${token.trim()}',
+        'Accept': 'application/json',
+      });
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      return {'_error': true, '_status_code': res.statusCode, '_body': res.body};
+    } catch (e) {
+      return {'_error': true, '_message': e.toString(), '_status_code': 0};
+    }
   }
 }
