@@ -17,9 +17,14 @@ class AppState extends ChangeNotifier {
   bool isLoading = false;
   List<OtpLog> liveLogs = [];
 
+  // Zebra platforms
   List<Map<String, dynamic>> platforms = [];
   String selectedPlatform = '';
   String selectedRange = '';
+
+  // MKNetwork ranges
+  List<Map<String, dynamic>> mkRanges = [];
+  String selectedMkRange = '';
 
   Timer? _pollingTimer;
   int? _mkRequestId;
@@ -56,6 +61,9 @@ class AppState extends ChangeNotifier {
 
   void fetchPlatforms() async {
     if (selectedServer == 'ZebraSMS') {
+      mkRanges.clear();
+      selectedMkRange = '';
+      
       final res = await ApiService.getZebraLiveAccess(activeApiKey);
       if (res != null && res['meta']['code'] == 0) {
         platforms = List<Map<String, dynamic>>.from(res['data']['rows']);
@@ -63,14 +71,28 @@ class AppState extends ChangeNotifier {
           selectedPlatform = platforms[0]['sender'];
           selectedRange = platforms[0]['ranges'][0];
         }
-        notifyListeners();
+      } else {
+        platforms.clear();
+        selectedPlatform = '';
+        selectedRange = '';
       }
     } else {
       platforms.clear();
       selectedPlatform = '';
       selectedRange = '';
-      notifyListeners();
+      
+      final res = await ApiService.getMkAccessList(activeApiKey);
+      if (res != null && res['meta']['code'] == 200) {
+        mkRanges = List<Map<String, dynamic>>.from(res['data']['items']);
+        if (mkRanges.isNotEmpty) {
+          selectedMkRange = mkRanges[0]['range'];
+        }
+      } else {
+        mkRanges.clear();
+        selectedMkRange = '';
+      }
     }
+    notifyListeners();
   }
 
   void setPlatform(String platform, String range) {
@@ -79,11 +101,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void clearSession() {
-    currentNumber = 'Belum ada nomor';
-    currentOtp = 'Waiting for SMS...';
-    currentFullSms = '';
-    _pollingTimer?.cancel();
+  void setMkRange(String range) {
+    selectedMkRange = range;
     notifyListeners();
   }
 
@@ -99,8 +118,23 @@ class AppState extends ChangeNotifier {
     currentFullSms = '';
     notifyListeners();
 
-    String rangeToUse = (selectedServer == 'ZebraSMS' && selectedRange.isNotEmpty) 
-        ? selectedRange : customRange;
+    String rangeToUse;
+    if (customRange.isNotEmpty) {
+      rangeToUse = customRange;
+    } else if (selectedServer == 'ZebraSMS' && selectedRange.isNotEmpty) {
+      rangeToUse = selectedRange;
+    } else if (selectedServer == 'MKNetwork' && selectedMkRange.isNotEmpty) {
+      rangeToUse = selectedMkRange;
+    } else {
+      rangeToUse = '';
+    }
+
+    if (rangeToUse.isEmpty) {
+      currentNumber = 'Pilih range terlebih dahulu';
+      isLoading = false;
+      notifyListeners();
+      return;
+    }
 
     if (selectedServer == 'ZebraSMS') {
       final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
