@@ -17,12 +17,12 @@ class AppState extends ChangeNotifier {
   bool isLoading = false;
   List<OtpLog> liveLogs = [];
 
-  // Zebra platforms
+  // Zebra
   List<Map<String, dynamic>> platforms = [];
   String selectedPlatform = '';
   String selectedRange = '';
 
-  // MK ranges
+  // MK
   List<Map<String, dynamic>> mkRanges = [];
   String selectedMkRange = '';
   bool isMkLoading = false;
@@ -73,7 +73,12 @@ class AppState extends ChangeNotifier {
         platforms = List<Map<String, dynamic>>.from(res['data']['rows']);
         if (platforms.isNotEmpty) {
           selectedPlatform = platforms[0]['sender'].toString();
-          selectedRange = platforms[0]['ranges'][0].toString();
+          final r = platforms[0]['ranges'];
+          if (r is List && r.isNotEmpty) {
+            selectedRange = r[0].toString();
+          } else {
+            selectedRange = '';
+          }
         }
       } else {
         platforms.clear();
@@ -92,7 +97,6 @@ class AppState extends ChangeNotifier {
       notifyListeners();
 
       final res = await ApiService.getMkAccessList(activeApiKey);
-      
       isMkLoading = false;
       
       if (res == null) {
@@ -101,20 +105,52 @@ class AppState extends ChangeNotifier {
         final items = res['data']?['items'];
         if (items is List && items.isNotEmpty) {
           mkRanges = List<Map<String, dynamic>>.from(items);
-          selectedMkRange = mkRanges[0]['range'].toString();
-          mkError = '';
+          debugPrint('MK loaded ${mkRanges.length} items, first: ${mkRanges[0]}');
+          
+          // Cari yang punya range valid
+          final valid = mkRanges.where((r) => r['range'] != null && r['range'].toString().isNotEmpty).toList();
+          if (valid.isNotEmpty) {
+            selectedMkRange = valid[0]['range'].toString();
+            mkError = '';
+          } else {
+            // Ada data tapi formatnya aneh
+            mkError = 'Invalid data format from API. First item keys: ${mkRanges[0].keys.join(",")}';
+          }
         } else {
-          mkError = 'No ranges available';
+          mkError = 'API returned empty items list';
         }
       } else {
-        mkError = res['message']?.toString() ?? 'Failed to load (code: ${res['meta']?['code']})';
+        final code = res['meta']?['code'];
+        final msg = res['message']?.toString() ?? '';
+        if (code == 401 || code == 403) {
+          mkError = 'API key invalid or expired. Please set your real MK API key in Settings.';
+        } else {
+          mkError = msg.isNotEmpty ? msg : 'Failed to load (code: $code)';
+        }
       }
     }
     notifyListeners();
   }
 
-  void setPlatform(String platform, String range) {
+  void setZebraPlatform(String platform) {
     selectedPlatform = platform;
+    // Auto-select first range of new platform
+    final p = platforms.firstWhere(
+      (element) => element['sender'].toString() == platform,
+      orElse: () => platforms.isNotEmpty ? platforms[0] : <String, dynamic>{},
+    );
+    if (p.isNotEmpty) {
+      final ranges = p['ranges'];
+      if (ranges is List && ranges.isNotEmpty) {
+        selectedRange = ranges[0].toString();
+      } else {
+        selectedRange = '';
+      }
+    }
+    notifyListeners();
+  }
+
+  void setZebraRange(String range) {
     selectedRange = range;
     notifyListeners();
   }
