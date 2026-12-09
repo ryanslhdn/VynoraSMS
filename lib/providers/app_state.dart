@@ -36,15 +36,73 @@ class AppState extends ChangeNotifier {
     _loadSettings();
   }
 
+  // ============ LOAD & SAVE ============
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    
+    // Pengaturan
     selectedServer = prefs.getString('server') ?? 'ZebraSMS';
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
     customApiKey = prefs.getString('customApiKey') ?? '';
+    
+    // Pilihan Terakhir
+    selectedPlatform = prefs.getString('selectedPlatform') ?? '';
+    selectedRange = prefs.getString('selectedRange') ?? '';
+    selectedMkRange = prefs.getString('selectedMkRange') ?? '';
+    
+    // Sesi Aktif
+    currentNumber = prefs.getString('currentNumber') ?? 'No number yet';
+    currentOtp = prefs.getString('currentOtp') ?? 'Waiting for SMS...';
+    currentFullSms = prefs.getString('currentFullSms') ?? '';
+    _mkRequestId = prefs.getInt('mkRequestId');
+    
+    // Riwayat OTP
+    final logsJson = prefs.getString('liveLogs');
+    if (logsJson != null) {
+      try {
+        final List<dynamic> decoded = jsonDecode(logsJson);
+        liveLogs = decoded.map((e) => OtpLog.fromJson(e)).toList();
+      } catch (e) {
+        liveLogs = [];
+      }
+    }
+
     notifyListeners();
-    fetchPlatforms();
+    await fetchPlatforms();
+    
+    // AUTO RESUME: Jika sebelumnya sedang menunggu OTP, lanjutkan polling
+    if (currentNumber != 'No number yet' && 
+        !currentNumber.startsWith('Failed') && 
+        !currentNumber.startsWith('Requesting') &&
+        !currentNumber.startsWith('Please') &&
+        currentOtp == 'Waiting for SMS...') {
+      debugPrint('Resuming polling for $currentNumber');
+      startPolling();
+    }
   }
 
+  Future<void> _saveSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    
+    await prefs.setString('currentNumber', currentNumber);
+    await prefs.setString('currentOtp', currentOtp);
+    await prefs.setString('currentFullSms', currentFullSms);
+    
+    if (_mkRequestId != null) {
+      await prefs.setInt('mkRequestId', _mkRequestId!);
+    } else {
+      await prefs.remove('mkRequestId');
+    }
+    
+    await prefs.setString('selectedPlatform', selectedPlatform);
+    await prefs.setString('selectedRange', selectedRange);
+    await prefs.setString('selectedMkRange', selectedMkRange);
+    
+    final logsJson = jsonEncode(liveLogs.map((e) => e.toJson()).toList());
+    await prefs.setString('liveLogs', logsJson);
+  }
+
+  // ============ SETTINGS ============
   void updateSettings(String server, bool isCustom, String apiKey) async {
     selectedServer = server;
     useCustomApi = isCustom;
@@ -62,6 +120,7 @@ class AppState extends ChangeNotifier {
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
+  // ============ FETCH DATA ============
   Future<void> fetchPlatforms() async {
     if (selectedServer == 'ZebraSMS') {
       mkRanges.clear();
@@ -73,10 +132,19 @@ class AppState extends ChangeNotifier {
       if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
         platforms = List<Map<String, dynamic>>.from(res['data']['rows']);
         if (platforms.isNotEmpty) {
-          selectedPlatform = platforms[0]['sender'].toString();
-          final r = platforms[0]['ranges'];
+          // Cek apakah pilihan lama masih ada
+          final platformExists = platforms.any((p) => p['sender'].toString() == selectedPlatform);
+          if (!platformExists || selectedPlatform.isEmpty) {
+            selectedPlatform = platforms[0]['sender'].toString();
+          }
+          
+          final p = platforms.firstWhere((element) => element['sender'].toString() == selectedPlatform);
+          final r = p['ranges'];
           if (r is List && r.isNotEmpty) {
-            selectedRange = r[0].toString();
+            final rangeExists = r.any((range) => range.toString() == selectedRange);
+            if (!rangeExists || selectedRange.isEmpty) {
+              selectedRange = r[0].toString();
+            }
           } else {
             selectedRange = '';
           }
@@ -118,19 +186,13 @@ class AppState extends ChangeNotifier {
         return;
       }
 
-      // === Try ALL possible parsing paths ===
       List<Map<String, dynamic>> parsedItems = [];
-
       if (res['data'] is Map && res['data']['items'] is List) {
         parsedItems = _toMapList(res['data']['items'] as List);
       } else if (res['data'] is List) {
         parsedItems = _toMapList(res['data'] as List);
       } else if (res['data'] is Map && res['data']['ranges'] is List) {
         parsedItems = _toMapList(res['data']['ranges'] as List);
-      } else if (res['items'] is List) {
-        parsedItems = _toMapList(res['items'] as List);
-      } else if (res['ranges'] is List) {
-        parsedItems = _toMapList(res['ranges'] as List);
       }
 
       if (parsedItems.isEmpty) {
@@ -139,8 +201,6 @@ class AppState extends ChangeNotifier {
         return;
       }
 
-      // Find the key that holds range prefix
-      // KUNCI PERBAIKAN: MK Network menggunakan "phone_range"
       String? rangeField;
       for (final field in ['phone_range', 'range', 'prefix', 'range_prefix', 'number_prefix', 'code']) {
         if (parsedItems.any((item) => item[field] != null && item[field].toString().isNotEmpty)) {
@@ -151,12 +211,11 @@ class AppState extends ChangeNotifier {
 
       if (rangeField == null) {
         final sampleKeys = parsedItems[0].keys.join(', ');
-        mkError = 'Got ${parsedItems.length} items but no "range" field.\n\nAvailable keys: [$sampleKeys]\n\nFirst item: ${_truncate(parsedItems[0].toString(), 200)}';
+        mkError = 'Got ${parsedItems.length} items but no "range" field.\n\nAvailable keys: [$sampleKeys]';
         notifyListeners();
         return;
       }
 
-      // Normalize: copy range field to "range" key for consistency
       if (rangeField != 'range') {
         for (var item in parsedItems) {
           item['range'] = item[rangeField];
@@ -164,9 +223,14 @@ class AppState extends ChangeNotifier {
       }
 
       mkRanges = parsedItems;
-      selectedMkRange = mkRanges[0]['range'].toString();
+      
+      // Cek apakah pilihan range MK lama masih ada
+      final mkRangeExists = mkRanges.any((r) => r['range'].toString() == selectedMkRange);
+      if (!mkRangeExists || selectedMkRange.isEmpty) {
+        selectedMkRange = mkRanges[0]['range'].toString();
+      }
+      
       mkError = '';
-      debugPrint('MK loaded ${mkRanges.length} items, first range: $selectedMkRange');
     }
     notifyListeners();
   }
@@ -180,6 +244,7 @@ class AppState extends ChangeNotifier {
     return '${s.substring(0, max)}...';
   }
 
+  // ============ SELECTIONS ============
   void setZebraPlatform(String platform) {
     selectedPlatform = platform;
     final p = platforms.firstWhere(
@@ -195,29 +260,36 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+    _saveSession();
   }
 
   void setZebraRange(String range) {
     selectedRange = range;
     notifyListeners();
+    _saveSession();
   }
 
   void setMkRange(String range) {
     selectedMkRange = range;
     notifyListeners();
+    _saveSession();
   }
 
   void clearLogs() {
     liveLogs.clear();
     notifyListeners();
+    _saveSession();
   }
 
+  // ============ ACTION ============
   void requestNumber(String customRange) async {
     isLoading = true;
     currentNumber = 'Requesting number...';
     currentOtp = 'Waiting for SMS...';
     currentFullSms = '';
+    _mkRequestId = null;
     notifyListeners();
+    _saveSession();
 
     String rangeToUse;
     if (customRange.isNotEmpty) {
@@ -234,6 +306,7 @@ class AppState extends ChangeNotifier {
       currentNumber = 'Please select a range first';
       isLoading = false;
       notifyListeners();
+      _saveSession();
       return;
     }
 
@@ -259,6 +332,7 @@ class AppState extends ChangeNotifier {
     }
     isLoading = false;
     notifyListeners();
+    _saveSession();
   }
 
   void startPolling() {
@@ -304,6 +378,7 @@ class AppState extends ChangeNotifier {
       time: DateTime.now().toString().substring(11, 19),
     ));
     notifyListeners();
+    _saveSession();
   }
 
   @override
