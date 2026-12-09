@@ -39,6 +39,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // ... Card input server & platform (sama seperti sebelumnya)
             Card(
               color: const Color(0xFF2C2C44),
               child: Padding(
@@ -97,6 +98,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
+            // ... Card nomor & OTP (sama seperti sebelumnya)
             Card(
               color: const Color(0xFF3D1C5A),
               child: Padding(
@@ -151,13 +153,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   enableDrag: true,
                                   overlayTitle: "Vynora OTP",
                                   overlayContent: "Floating Window",
-                                  // GUNAKAN FOCUSABLE AGAR BISA DIKLIK DAN DIKETIK
-                                  flag: OverlayFlag.focusable, 
+                                  // ====== PERBAIKAN: GUNAKAN focusPointer ======
+                                  flag: OverlayFlag.focusPointer, 
+                                  // =============================================
                                   visibility: NotificationVisibility.visibilityPublic,
                                   positionGravity: PositionGravity.auto,
                                   startPosition: const OverlayPosition(0, 0),
                                 );
-                                // Kirim data awal setelah overlay muncul
                                 Future.delayed(const Duration(milliseconds: 500), () {
                                   appState.updateSettings(appState.selectedServer, appState.useCustomApi, appState.customApiKey);
                                 });
@@ -178,6 +180,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             
+            // ... Live Logs (sama seperti sebelumnya)
             const Text("LIVE LOGS", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Expanded(
