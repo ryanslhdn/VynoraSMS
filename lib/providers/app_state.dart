@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import '../models/otp_log.dart';
 import '../services/api_service.dart';
 import '../utils/constants.dart';
@@ -27,7 +26,6 @@ class AppState extends ChangeNotifier {
 
   AppState() {
     _loadSettings();
-    _listenToOverlayActions(); // Mulai dengarkan perintah dari Floating Window
   }
 
   Future<void> _loadSettings() async {
@@ -37,20 +35,6 @@ class AppState extends ChangeNotifier {
     customApiKey = prefs.getString('customApiKey') ?? '';
     notifyListeners();
     fetchPlatforms();
-  }
-
-  void _listenToOverlayActions() {
-    FlutterOverlayWindow.overlayListener.listen((event) {
-      if (event != null && event is Map && event['type'] == 'action') {
-        if (event['action'] == 'get_number') {
-          requestNumber(event['range']);
-        } else if (event['action'] == 'change_server') {
-          updateSettings(event['server'], useCustomApi, customApiKey);
-        } else if (event['action'] == 'change_platform') {
-          setPlatform(event['platform'], event['range']);
-        }
-      }
-    });
   }
 
   void updateSettings(String server, bool isCustom, String apiKey) async {
@@ -63,7 +47,6 @@ class AppState extends ChangeNotifier {
     await prefs.setString('customApiKey', apiKey);
     notifyListeners();
     fetchPlatforms();
-    _updateOverlay();
   }
 
   String get activeApiKey {
@@ -81,14 +64,12 @@ class AppState extends ChangeNotifier {
           selectedRange = platforms[0]['ranges'][0];
         }
         notifyListeners();
-        _updateOverlay();
       }
     } else {
       platforms.clear();
       selectedPlatform = '';
       selectedRange = '';
       notifyListeners();
-      _updateOverlay();
     }
   }
 
@@ -96,28 +77,6 @@ class AppState extends ChangeNotifier {
     selectedPlatform = platform;
     selectedRange = range;
     notifyListeners();
-    _updateOverlay();
-  }
-
-  void _autoCopy(String text) {
-    Clipboard.setData(ClipboardData(text: text));
-  }
-
-  // KIRIM DATA TERBARU KE FLOATING WINDOW
-  void _updateOverlay() async {
-    if (await FlutterOverlayWindow.isActive()) {
-      FlutterOverlayWindow.shareData({
-        "type": "update_ui",
-        "server": selectedServer,
-        "platforms": platforms,
-        "selectedPlatform": selectedPlatform,
-        "selectedRange": selectedRange,
-        "number": currentNumber,
-        "otp": currentOtp,
-        "fullSms": currentFullSms,
-        "isLoading": isLoading
-      });
-    }
   }
 
   void requestNumber(String customRange) async {
@@ -125,8 +84,6 @@ class AppState extends ChangeNotifier {
     currentNumber = 'Meminta nomor...';
     currentOtp = 'Waiting for SMS...';
     currentFullSms = '';
-    _updateOverlay();
-    _mkRequestId = null;
     notifyListeners();
 
     String rangeToUse = (selectedServer == 'ZebraSMS' && selectedRange.isNotEmpty) 
@@ -136,7 +93,6 @@ class AppState extends ChangeNotifier {
       final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
       if (res != null && res['meta']['code'] == 0) {
         currentNumber = res['data']['rows'][0]['number'];
-        _autoCopy(currentNumber);
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
@@ -146,14 +102,12 @@ class AppState extends ChangeNotifier {
       if (res != null && res['meta']['code'] == 200) {
         currentNumber = res['data']['number'];
         _mkRequestId = res['data']['request_id'];
-        _autoCopy(currentNumber);
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
       }
     }
     isLoading = false;
-    _updateOverlay();
     notifyListeners();
   }
 
@@ -190,7 +144,7 @@ class AppState extends ChangeNotifier {
 
     currentOtp = extractedOtp;
     currentFullSms = fullMessage;
-    _autoCopy(extractedOtp);
+    Clipboard.setData(ClipboardData(text: extractedOtp));
 
     liveLogs.insert(0, OtpLog(
       number: currentNumber,
@@ -199,8 +153,6 @@ class AppState extends ChangeNotifier {
       server: selectedServer,
       time: DateTime.now().toString().substring(11, 19),
     ));
-    
-    _updateOverlay(); 
     notifyListeners();
   }
 
