@@ -30,7 +30,7 @@ class AppState extends ChangeNotifier {
   String mkError = '';
 
   // LAMIX
-  String lamixToken = ''; // custom (opsional)
+  String lamixToken = '';
   String lamixNumber = '';
   bool isLamixMonitoring = false;
   DateTime? lamixLastCheck;
@@ -41,7 +41,6 @@ class AppState extends ChangeNotifier {
   bool isLamixImporting = false;
   String lamixImportError = '';
   int lamixImportProgress = 0;
-
   String lamixFilterCountry = '';
 
   Timer? _pollingTimer;
@@ -78,10 +77,22 @@ class AppState extends ChangeNotifier {
     selectedRange = prefs.getString('selectedRange') ?? '';
     selectedMkRange = prefs.getString('selectedMkRange') ?? '';
     
-    currentNumber = prefs.getString('currentNumber') ?? 'No number yet';
-    currentOtp = prefs.getString('currentOtp') ?? 'Waiting for SMS...';
-    currentFullSms = prefs.getString('currentFullSms') ?? '';
-    _mkRequestId = prefs.getInt('mkRequestId');
+    // PER-SERVER SESSION: Load session for the last active server
+    currentNumber = prefs.getString('sess_${selectedServer}_number') 
+        ?? prefs.getString('currentNumber') 
+        ?? 'No number yet';
+    currentOtp = prefs.getString('sess_${selectedServer}_otp') 
+        ?? prefs.getString('currentOtp') 
+        ?? 'Waiting for SMS...';
+    currentFullSms = prefs.getString('sess_${selectedServer}_fullSms') 
+        ?? prefs.getString('currentFullSms') 
+        ?? '';
+    if (selectedServer == 'MKNetwork') {
+      _mkRequestId = prefs.getInt('sess_${selectedServer}_mkRequestId') 
+          ?? prefs.getInt('mkRequestId');
+    } else {
+      _mkRequestId = null;
+    }
     
     final logsJson = prefs.getString('liveLogs');
     if (logsJson != null) {
@@ -94,22 +105,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     await fetchPlatforms();
 
-    if (selectedServer != 'LamixSMS' &&
-        currentNumber != 'No number yet' && 
+    // Auto-resume
+    if (selectedServer == 'LamixSMS') {
+      if (isLamixMonitoring && lamixNumber.isNotEmpty) {
+        _resumeLamix();
+      }
+    } else if (currentNumber != 'No number yet' && 
         !currentNumber.startsWith('Failed') && 
         !currentNumber.startsWith('Requesting') &&
         !currentNumber.startsWith('Please') &&
         currentOtp == 'Waiting for SMS...') {
       startPolling();
     }
-
-    if (selectedServer == 'LamixSMS' && isLamixMonitoring && lamixNumber.isNotEmpty) {
-      _resumeLamix();
-    }
   }
 
   Future<void> _saveSession() async {
     final prefs = await SharedPreferences.getInstance();
+    // Global (backward compat)
     await prefs.setString('currentNumber', currentNumber);
     await prefs.setString('currentOtp', currentOtp);
     await prefs.setString('currentFullSms', currentFullSms);
@@ -130,13 +142,75 @@ class AppState extends ChangeNotifier {
     }
     final logsJson = jsonEncode(liveLogs.map((e) => e.toJson()).toList());
     await prefs.setString('liveLogs', logsJson);
-
     final poolJson = jsonEncode(lamixPool.map((e) => e.toJson()).toList());
     await prefs.setString('lamixPool', poolJson);
+
+    // PER-SERVER session for current server
+    await prefs.setString('sess_${selectedServer}_number', currentNumber);
+    await prefs.setString('sess_${selectedServer}_otp', currentOtp);
+    await prefs.setString('sess_${selectedServer}_fullSms', currentFullSms);
+    if (_mkRequestId != null) {
+      await prefs.setInt('sess_${selectedServer}_mkRequestId', _mkRequestId!);
+    }
+  }
+
+  // Save current OTP to a specific server's slot (when OTP arrives on different tab)
+  Future<void> _savePendingOtpForServer(String srv, String otp, String fullSms) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('sess_${srv}_otp', otp);
+    await prefs.setString('sess_${srv}_fullSms', fullSms);
+  }
+
+  // Load session for a target server when switching tabs
+  Future<void> _loadSessionForServer(String srv) async {
+    final prefs = await SharedPreferences.getInstance();
+    
+    if (srv == 'LamixSMS' && isLamixMonitoring && lamixNumber.isNotEmpty) {
+      currentNumber = lamixNumber;
+      currentOtp = prefs.getString('sess_LamixSMS_otp') ?? 'Waiting for SMS...';
+      currentFullSms = prefs.getString('sess_LamixSMS_fullSms') ?? '';
+      _mkRequestId = null;
+      _lamixPollingTimer?.cancel();
+      _lamixPollingTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pollLamix());
+      return;
+    }
+    
+    currentNumber = prefs.getString('sess_${srv}_number') ?? 'No number yet';
+    currentOtp = prefs.getString('sess_${srv}_otp') ?? 'Waiting for SMS...';
+    currentFullSms = prefs.getString('sess_${srv}_fullSms') ?? '';
+    
+    if (srv == 'MKNetwork') {
+      _mkRequestId = prefs.getInt('sess_${srv}_mkRequestId');
+    } else {
+      _mkRequestId = null;
+    }
   }
 
   void updateSettings(String server, bool isCustom, String apiKey) async {
-    selectedServer = server;
+    final switching = server != selectedServer;
+    if (switching) {
+      // Persist current session to CURRENT server's slot before switching
+      await _saveSession();
+      // Switch
+      selectedServer = server;
+      // Load target server's session
+      await _loadSessionForServer(server);
+      notifyListeners();
+      
+      // Resume polling for the new server
+      _pollingTimer?.cancel();
+      if (server == 'ZebraSMS' && 
+          currentNumber != 'No number yet' && 
+          !currentNumber.startsWith('Failed') &&
+          !currentNumber.startsWith('Requesting') &&
+          !currentNumber.startsWith('Please') &&
+          currentOtp == 'Waiting for SMS...') {
+        startPolling();
+      } else if (server == 'MKNetwork' && _mkRequestId != null && currentOtp == 'Waiting for SMS...') {
+        startPolling();
+      }
+    }
+    
     useCustomApi = isCustom;
     customApiKey = apiKey;
     final prefs = await SharedPreferences.getInstance();
@@ -159,7 +233,6 @@ class AppState extends ChangeNotifier {
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
-  // FALLBACK KE DEFAULT LAMIX KEY
   String get lamixApiKey {
     if (lamixToken.isNotEmpty) return lamixToken.trim();
     return AppConstants.defaultLamixApiKey;
@@ -167,7 +240,6 @@ class AppState extends ChangeNotifier {
 
   bool get usingDefaultLamix => lamixToken.trim().isEmpty;
 
-  // === LAMIX: Random Candidates ===
   List<LamixNumber> getRandomCandidates(int count) {
     final filtered = getFilteredPool().where((n) => n.number != lamixNumber).toList();
     if (filtered.isEmpty) return [];
@@ -175,7 +247,6 @@ class AppState extends ChangeNotifier {
     return filtered.take(count).toList();
   }
 
-  // === LAMIX: Import ===
   Future<void> importLamixNumbers() async {
     if (lamixApiKey.isEmpty) {
       lamixImportError = 'No Lamix API available. Set token in Settings.';
@@ -277,7 +348,6 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
-  // COUNTRY ONLY (Service filter dihapus)
   List<LamixNumber> getFilteredPool() {
     return lamixPool.where((n) {
       if (lamixFilterCountry.isNotEmpty && n.country != lamixFilterCountry) return false;
@@ -310,7 +380,6 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
-  // === ZEBRA/MK FETCH ===
   Future<void> fetchPlatforms() async {
     if (selectedServer == 'LamixSMS') { notifyListeners(); return; }
     
@@ -529,13 +598,11 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
-  void _handleNewOtp(String fullMessage, {String sourceServer = 'ZebraSMS', String? customNumber}) {
+  Future<void> _handleNewOtp(String fullMessage, {String sourceServer = 'ZebraSMS', String? customNumber}) async {
     RegExp regExp = RegExp(r'\b\d{4,8}\b');
     Match? match = regExp.firstMatch(fullMessage);
     String extractedOtp = match != null ? match.group(0)! : fullMessage;
-    currentOtp = extractedOtp;
-    currentFullSms = fullMessage;
-    Clipboard.setData(ClipboardData(text: extractedOtp));
+
     liveLogs.insert(0, OtpLog(
       number: customNumber ?? currentNumber,
       pureOtp: extractedOtp,
@@ -543,7 +610,19 @@ class AppState extends ChangeNotifier {
       server: sourceServer,
       time: DateTime.now().toString().substring(11, 19),
     ));
-    notifyListeners(); _saveSession();
+
+    if (selectedServer == sourceServer) {
+      // We're on the matching tab - update display
+      currentOtp = extractedOtp;
+      currentFullSms = fullMessage;
+    } else {
+      // Different tab - save to that server's session for later
+      await _savePendingOtpForServer(sourceServer, extractedOtp, fullMessage);
+    }
+
+    Clipboard.setData(ClipboardData(text: extractedOtp));
+    notifyListeners();
+    await _saveSession();
   }
 
   @override
