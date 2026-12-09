@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,7 +29,7 @@ class AppState extends ChangeNotifier {
   bool isMkLoading = false;
   String mkError = '';
 
-  // === LAMIX ===
+  // LAMIX
   String lamixToken = '';
   String lamixNumber = '';
   bool isLamixMonitoring = false;
@@ -36,13 +37,11 @@ class AppState extends ChangeNotifier {
   final Set<String> _lamixSeenMsg = {};
   String lamixError = '';
 
-  // === LAMIX NUMBER POOL ===
   List<LamixNumber> lamixPool = [];
   bool isLamixImporting = false;
   String lamixImportError = '';
   int lamixImportProgress = 0;
 
-  // Filters
   String lamixFilterCountry = '';
   String lamixFilterService = '';
 
@@ -66,7 +65,6 @@ class AppState extends ChangeNotifier {
     final lc = prefs.getString('lamixLastCheck');
     lamixLastCheck = lc != null ? DateTime.tryParse(lc) : null;
 
-    // Load pool
     final poolJson = prefs.getString('lamixPool');
     if (poolJson != null) {
       try {
@@ -134,7 +132,6 @@ class AppState extends ChangeNotifier {
     final logsJson = jsonEncode(liveLogs.map((e) => e.toJson()).toList());
     await prefs.setString('liveLogs', logsJson);
 
-    // Save pool
     final poolJson = jsonEncode(lamixPool.map((e) => e.toJson()).toList());
     await prefs.setString('lamixPool', poolJson);
   }
@@ -165,7 +162,16 @@ class AppState extends ChangeNotifier {
 
   String get lamixApiKey => lamixToken.trim();
 
-  // === LAMIX POOL: Import ===
+  // === LAMIX: Get Random Candidates ===
+  List<LamixNumber> getRandomCandidates(int count) {
+    // Filter dulu, exclude number yang sedang dimonitor
+    final filtered = getFilteredPool().where((n) => n.number != lamixNumber).toList();
+    if (filtered.isEmpty) return [];
+    filtered.shuffle(Random());
+    return filtered.take(count).toList();
+  }
+
+  // === LAMIX: Import ===
   Future<void> importLamixNumbers() async {
     if (lamixToken.isEmpty) {
       lamixImportError = 'Lamix API token required. Set in Settings.';
@@ -178,7 +184,6 @@ class AppState extends ChangeNotifier {
     lamixImportProgress = 0;
     notifyListeners();
 
-    // First: get ranges to map rangeId -> country name
     final rangesRes = await ApiService.getLamixRanges(lamixApiKey);
     final Map<String, String> rangeIdToName = {};
     final Map<String, String> rangeIdToPrefix = {};
@@ -192,7 +197,6 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    // Now paginate numbers
     String? cursor;
     int totalFetched = 0;
     final existingNumbers = lamixPool.map((e) => e.number).toSet();
@@ -207,13 +211,13 @@ class AppState extends ChangeNotifier {
       if (res['_error'] == true) {
         final code = res['_status_code'];
         if (code == 403) {
-          lamixImportError = 'Extended API not enabled. Contact panel admin.';
+          lamixImportError = 'Extended API not enabled on your Lamix account.';
         } else if (code == 401) {
           lamixImportError = 'Invalid token. Check your Lamix API token.';
         } else if (code == 429) {
-          lamixImportError = 'Rate limit. Try again in a moment.';
+          lamixImportError = 'Rate limit. Wait a moment then retry.';
         } else {
-          lamixImportError = 'Error HTTP $code: ${res['_body']?.toString().substring(0, (res['_body']?.toString().length ?? 0).clamp(0, 200))}';
+          lamixImportError = 'Error HTTP $code';
         }
         break;
       }
@@ -248,34 +252,16 @@ class AppState extends ChangeNotifier {
       if (nextCursor == null || nextCursor.isEmpty) break;
       cursor = nextCursor;
 
-      // Small delay to respect rate limit (1 req/sec)
       await Future.delayed(const Duration(milliseconds: 1100));
     }
 
     isLamixImporting = false;
     notifyListeners();
     await _saveSession();
-
-    debugPrint('Lamix import: fetched $totalFetched, added $newCount new');
-  }
-
-  // === LAMIX POOL: Manual add ===
-  void addLamixNumberManually(String number, String country, List<String> services) {
-    final clean = number.replaceAll(RegExp(r'[^0-9]'), '');
-    if (clean.isEmpty) return;
-    if (lamixPool.any((e) => e.number == clean)) return;
-    lamixPool.add(LamixNumber(
-      number: clean,
-      country: country.trim().isEmpty ? 'Unknown' : country.trim(),
-      services: services,
-    ));
-    notifyListeners();
-    _saveSession();
   }
 
   void deleteLamixNumber(String number) {
     lamixPool.removeWhere((e) => e.number == number);
-    // Stop monitoring if deleting current
     if (lamixNumber == number) {
       stopLamixMonitoring();
       currentNumber = 'No number yet';
@@ -296,7 +282,6 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // === LAMIX POOL: Filter ===
   List<LamixNumber> getFilteredPool() {
     return lamixPool.where((n) {
       if (lamixFilterCountry.isNotEmpty && n.country != lamixFilterCountry) return false;
@@ -345,7 +330,6 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
-  // === ZEBRA/MK: fetch ===
   Future<void> fetchPlatforms() async {
     if (selectedServer == 'LamixSMS') { notifyListeners(); return; }
     
@@ -494,7 +478,6 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  // === LAMIX MONITORING ===
   void monitorLamixNumber(LamixNumber ln) async {
     if (lamixToken.isEmpty) {
       lamixError = 'Lamix API token required. Set in Settings.';
@@ -522,13 +505,6 @@ class AppState extends ChangeNotifier {
 
     _lamixPollingTimer?.cancel();
     _lamixPollingTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pollLamix());
-  }
-
-  void startLamixMonitoring() async {
-    final match = lamixPool.where((n) => n.number == lamixNumber).toList();
-    if (match.isNotEmpty) {
-      monitorLamixNumber(match[0]);
-    }
   }
 
   void _resumeLamix() {
@@ -564,7 +540,6 @@ class AppState extends ChangeNotifier {
         if (!_lamixSeenMsg.contains(key)) {
           _lamixSeenMsg.add(key);
           final sender = rec['cli']?.toString() ?? '';
-          // Auto-tag service
           if (sender.isNotEmpty) {
             final idx = lamixPool.indexWhere((e) => e.number == lamixNumber);
             if (idx >= 0 && !lamixPool[idx].services.contains(sender)) {
