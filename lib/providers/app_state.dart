@@ -79,6 +79,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void clearSession() {
+    currentNumber = 'Belum ada nomor';
+    currentOtp = 'Waiting for SMS...';
+    currentFullSms = '';
+    _pollingTimer?.cancel();
+    notifyListeners();
+  }
+
+  void clearLogs() {
+    liveLogs.clear();
+    notifyListeners();
+  }
+
   void requestNumber(String customRange) async {
     isLoading = true;
     currentNumber = 'Meminta nomor...';
@@ -93,6 +106,7 @@ class AppState extends ChangeNotifier {
       final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
       if (res != null && res['meta']['code'] == 0) {
         currentNumber = res['data']['rows'][0]['number'];
+        Clipboard.setData(ClipboardData(text: currentNumber));
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
@@ -102,6 +116,7 @@ class AppState extends ChangeNotifier {
       if (res != null && res['meta']['code'] == 200) {
         currentNumber = res['data']['number'];
         _mkRequestId = res['data']['request_id'];
+        Clipboard.setData(ClipboardData(text: currentNumber));
         startPolling();
       } else {
         currentNumber = 'Gagal ambil nomor';
