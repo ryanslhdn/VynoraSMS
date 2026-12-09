@@ -121,24 +121,15 @@ class AppState extends ChangeNotifier {
       // === Try ALL possible parsing paths ===
       List<Map<String, dynamic>> parsedItems = [];
 
-      // Path 1: data.items
       if (res['data'] is Map && res['data']['items'] is List) {
         parsedItems = _toMapList(res['data']['items'] as List);
-      }
-      // Path 2: data is array
-      else if (res['data'] is List) {
+      } else if (res['data'] is List) {
         parsedItems = _toMapList(res['data'] as List);
-      }
-      // Path 3: data.ranges
-      else if (res['data'] is Map && res['data']['ranges'] is List) {
+      } else if (res['data'] is Map && res['data']['ranges'] is List) {
         parsedItems = _toMapList(res['data']['ranges'] as List);
-      }
-      // Path 4: items at root
-      else if (res['items'] is List) {
+      } else if (res['items'] is List) {
         parsedItems = _toMapList(res['items'] as List);
-      }
-      // Path 5: ranges at root
-      else if (res['ranges'] is List) {
+      } else if (res['ranges'] is List) {
         parsedItems = _toMapList(res['ranges'] as List);
       }
 
@@ -149,9 +140,9 @@ class AppState extends ChangeNotifier {
       }
 
       // Find the key that holds range prefix
-      // Try common field names: range, prefix, range_prefix, number_prefix
+      // KUNCI PERBAIKAN: MK Network menggunakan "phone_range"
       String? rangeField;
-      for (final field in ['range', 'prefix', 'range_prefix', 'number_prefix', 'code']) {
+      for (final field in ['phone_range', 'range', 'prefix', 'range_prefix', 'number_prefix', 'code']) {
         if (parsedItems.any((item) => item[field] != null && item[field].toString().isNotEmpty)) {
           rangeField = field;
           break;
@@ -159,7 +150,6 @@ class AppState extends ChangeNotifier {
       }
 
       if (rangeField == null) {
-        // No range field found — show what keys DO exist
         final sampleKeys = parsedItems[0].keys.join(', ');
         mkError = 'Got ${parsedItems.length} items but no "range" field.\n\nAvailable keys: [$sampleKeys]\n\nFirst item: ${_truncate(parsedItems[0].toString(), 200)}';
         notifyListeners();
