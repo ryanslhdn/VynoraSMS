@@ -23,7 +23,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
   @override
   void initState() {
     super.initState();
-    // Dengarkan data dari aplikasi utama
     FlutterOverlayWindow.overlayListener.listen((event) {
       if (event != null && event is Map && event['type'] == 'update_ui') {
         setState(() {
@@ -36,7 +35,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
           _fullSms = event["fullSms"] ?? '';
           _isLoading = event["isLoading"] ?? false;
           
-          // Jangan timpa teks jika user sedang mengetik
           if (_range.isNotEmpty && _rangeController.text.isEmpty) {
             _rangeController.text = _range;
           }
@@ -46,13 +44,11 @@ class _OverlayWindowState extends State<OverlayWindow> {
   }
 
   void _sendAction(Map<String, dynamic> action) {
-    // Kirim perintah balik ke aplikasi utama
     FlutterOverlayWindow.shareData(action);
   }
 
   void _copyToClipboard(String text) {
     Clipboard.setData(ClipboardData(text: text));
-    // Opsional: getar
     HapticFeedback.lightImpact();
   }
 
@@ -62,7 +58,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
       color: Colors.transparent,
       child: Container(
         decoration: BoxDecoration(
-          // Warna diubah mirip Zebra (Ungu kebiruan gelap)
           gradient: const LinearGradient(
             colors: [Color(0xFF6134D6), Color(0xFF421C94)],
             begin: Alignment.topLeft,
@@ -72,7 +67,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
           border: Border.all(color: Colors.white24, width: 1.5),
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 15)],
         ),
-        // AGAR BISA DI-SCROLL JIKA TERTUTUP
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Padding(
@@ -86,17 +80,13 @@ class _OverlayWindowState extends State<OverlayWindow> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text("ZEBRA OTP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                    Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => FlutterOverlayWindow.closeOverlay(),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
-                            child: const Icon(Icons.close, color: Colors.white, size: 16),
-                          ),
-                        ),
-                      ],
+                    GestureDetector(
+                      onTap: () => FlutterOverlayWindow.closeOverlay(),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
+                        child: const Icon(Icons.close, color: Colors.white, size: 16),
+                      ),
                     ),
                   ],
                 ),
@@ -156,7 +146,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
                   ),
                 const SizedBox(height: 8),
 
-                // INPUT RANGE (Bisa diketik)
+                // INPUT RANGE
                 TextField(
                   controller: _rangeController,
                   style: const TextStyle(color: Colors.white, fontSize: 13),
@@ -186,7 +176,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: _isLoading ? null : () {
-                      // Kirim perintah ke aplikasi utama untuk ambil nomor
                       _sendAction({"type": "action", "action": "get_number", "range": _rangeController.text});
                     },
                     child: _isLoading 
