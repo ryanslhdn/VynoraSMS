@@ -24,10 +24,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
   
   final TextEditingController _rangeController = TextEditingController();
   Timer? _pollingTimer;
-  Offset _position = Offset.zero;
-  
-  // Variabel untuk Throttle Drag (Mencegah Getar)
-  DateTime _lastDragUpdate = DateTime.now();
 
   // State untuk feedback Copy
   String? _copiedIndicator; 
@@ -50,18 +46,6 @@ class _OverlayWindowState extends State<OverlayWindow> {
         }
       }
     });
-  }
-
-  // FUNGSI DRAG DENGAN THROTTLE (ANTI GETAR)
-  void _onDragUpdate(DragUpdateDetails details) {
-    _position += details.delta;
-    final now = DateTime.now();
-    
-    // Hanya kirim perintah ke Android setiap 16ms (setara 60fps)
-    if (now.difference(_lastDragUpdate).inMilliseconds >= 16) {
-      _lastDragUpdate = now;
-      FlutterOverlayWindow.moveOverlay(OverlayPosition(_position.dx, _position.dy));
-    }
   }
 
   String get _apiKey => _server == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
@@ -234,15 +218,14 @@ class _OverlayWindowState extends State<OverlayWindow> {
 
   @override
   Widget build(BuildContext context) {
-    // KUNCI PERBAIKAN: Menggunakan SizedBox agar Flutter tidak memuai menutupi seluruh layar
+    // KUNCI: Menggunakan MaterialType.transparency dan SizedBox agar tidak memblokir layar
     return Material(
-      color: Colors.transparent,
+      type: MaterialType.transparency,
       child: SizedBox(
-        width: 340, // Harus sama dengan width di dashboard_screen
-        height: 520, // Harus sama dengan height di dashboard_screen
+        width: 340, 
+        height: 520, 
         child: Stack(
           children: [
-            // UI UTAMA
             Container(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -256,43 +239,40 @@ class _OverlayWindowState extends State<OverlayWindow> {
               ),
               child: Column(
                 children: [
-                  // DRAG HANDLE
-                  GestureDetector(
-                    onPanUpdate: _onDragUpdate,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: const BoxDecoration(
-                        color: Colors.white12,
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.drag_indicator, color: Colors.white54, size: 16),
-                              SizedBox(width: 6),
-                              Text("VYNORA OTP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                            ],
+                  // DRAG HANDLE (Murni visual, Native yang akan menggeser)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: const BoxDecoration(
+                      color: Colors.white12,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.drag_indicator, color: Colors.white54, size: 16),
+                            SizedBox(width: 6),
+                            Text("VYNORA OTP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                          ],
+                        ),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            _pollingTimer?.cancel();
+                            FlutterOverlayWindow.closeOverlay();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
+                            child: const Icon(Icons.close, color: Colors.white, size: 14),
                           ),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              _pollingTimer?.cancel();
-                              FlutterOverlayWindow.closeOverlay();
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
-                              child: const Icon(Icons.close, color: Colors.white, size: 14),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
 
-                  // KONTEN (Bisa di-scroll)
+                  // KONTEN
                   Expanded(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
@@ -430,7 +410,7 @@ class _OverlayWindowState extends State<OverlayWindow> {
               ),
             ),
 
-            // TOAST MELAYANG
+            // TOAST
             if (_toastMessage != null)
               Positioned(
                 bottom: 12,
