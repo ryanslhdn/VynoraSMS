@@ -77,7 +77,6 @@ class AppState extends ChangeNotifier {
     selectedRange = prefs.getString('selectedRange') ?? '';
     selectedMkRange = prefs.getString('selectedMkRange') ?? '';
     
-    // PER-SERVER SESSION: Load session for the last active server
     currentNumber = prefs.getString('sess_${selectedServer}_number') 
         ?? prefs.getString('currentNumber') 
         ?? 'No number yet';
@@ -105,7 +104,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     await fetchPlatforms();
 
-    // Auto-resume
     if (selectedServer == 'LamixSMS') {
       if (isLamixMonitoring && lamixNumber.isNotEmpty) {
         _resumeLamix();
@@ -121,7 +119,6 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveSession() async {
     final prefs = await SharedPreferences.getInstance();
-    // Global (backward compat)
     await prefs.setString('currentNumber', currentNumber);
     await prefs.setString('currentOtp', currentOtp);
     await prefs.setString('currentFullSms', currentFullSms);
@@ -145,7 +142,6 @@ class AppState extends ChangeNotifier {
     final poolJson = jsonEncode(lamixPool.map((e) => e.toJson()).toList());
     await prefs.setString('lamixPool', poolJson);
 
-    // PER-SERVER session for current server
     await prefs.setString('sess_${selectedServer}_number', currentNumber);
     await prefs.setString('sess_${selectedServer}_otp', currentOtp);
     await prefs.setString('sess_${selectedServer}_fullSms', currentFullSms);
@@ -154,14 +150,12 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // Save current OTP to a specific server's slot (when OTP arrives on different tab)
   Future<void> _savePendingOtpForServer(String srv, String otp, String fullSms) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('sess_${srv}_otp', otp);
     await prefs.setString('sess_${srv}_fullSms', fullSms);
   }
 
-  // Load session for a target server when switching tabs
   Future<void> _loadSessionForServer(String srv) async {
     final prefs = await SharedPreferences.getInstance();
     
@@ -189,15 +183,11 @@ class AppState extends ChangeNotifier {
   void updateSettings(String server, bool isCustom, String apiKey) async {
     final switching = server != selectedServer;
     if (switching) {
-      // Persist current session to CURRENT server's slot before switching
       await _saveSession();
-      // Switch
       selectedServer = server;
-      // Load target server's session
       await _loadSessionForServer(server);
       notifyListeners();
       
-      // Resume polling for the new server
       _pollingTimer?.cancel();
       if (server == 'ZebraSMS' && 
           currentNumber != 'No number yet' && 
@@ -529,6 +519,10 @@ class AppState extends ChangeNotifier {
   }
 
   void monitorLamixNumber(LamixNumber ln) async {
+    // BUG FIX: Cancel timer DULU sebelum fetch baseline
+    _lamixPollingTimer?.cancel();
+    _lamixPollingTimer = null;
+
     lamixNumber = ln.number;
     lamixError = '';
     isLamixMonitoring = true;
@@ -544,15 +538,19 @@ class AppState extends ChangeNotifier {
     final baseline = await ApiService.getLamixMessages(lamixApiKey, lamixNumber, limit: 10);
     if (baseline != null && baseline['records'] is List) {
       for (var rec in (baseline['records'] as List)) {
-        _lamixSeenMsg.add('${rec['time']}|${rec['content']}');
+        // Filter ketat berdasarkan nomor
+        final recNum = rec['number']?.toString().replaceAll(RegExp(r'[^0-9]'), '');
+        if (recNum == lamixNumber) {
+          _lamixSeenMsg.add('${rec['time']}|${rec['content']}');
+        }
       }
     }
 
-    _lamixPollingTimer?.cancel();
     _lamixPollingTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pollLamix());
   }
 
   void _resumeLamix() {
+    _lamixPollingTimer?.cancel();
     isLamixMonitoring = true;
     currentNumber = lamixNumber;
     _lamixSeenMsg.clear();
@@ -560,11 +558,13 @@ class AppState extends ChangeNotifier {
     ApiService.getLamixMessages(lamixApiKey, lamixNumber, limit: 10).then((baseline) {
       if (baseline != null && baseline['records'] is List) {
         for (var rec in (baseline['records'] as List)) {
-          _lamixSeenMsg.add('${rec['time']}|${rec['content']}');
+          final recNum = rec['number']?.toString().replaceAll(RegExp(r'[^0-9]'), '');
+          if (recNum == lamixNumber) {
+            _lamixSeenMsg.add('${rec['time']}|${rec['content']}');
+          }
         }
       }
     });
-    _lamixPollingTimer?.cancel();
     _lamixPollingTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pollLamix());
   }
 
@@ -581,6 +581,10 @@ class AppState extends ChangeNotifier {
     if (res['records'] is List) {
       final records = res['records'] as List;
       for (var rec in records.reversed) {
+        // BUG FIX: Strict check, abaikan pesan jika bukan untuk nomor aktif
+        final recNum = rec['number']?.toString().replaceAll(RegExp(r'[^0-9]'), '');
+        if (recNum != lamixNumber) continue;
+
         final key = '${rec['time']}|${rec['content']}';
         if (!_lamixSeenMsg.contains(key)) {
           _lamixSeenMsg.add(key);
@@ -599,6 +603,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _handleNewOtp(String fullMessage, {String sourceServer = 'ZebraSMS', String? customNumber}) async {
+    // BUG FIX: Jangan update UI jika OTP bukan untuk nomor aktif
+    if (sourceServer == 'LamixSMS' && customNumber != null) {
+      final cleanCustom = customNumber.replaceAll(RegExp(r'[^0-9]'), '');
+      if (cleanCustom != lamixNumber) return;
+    }
+
     RegExp regExp = RegExp(r'\b\d{4,8}\b');
     Match? match = regExp.firstMatch(fullMessage);
     String extractedOtp = match != null ? match.group(0)! : fullMessage;
@@ -612,11 +622,9 @@ class AppState extends ChangeNotifier {
     ));
 
     if (selectedServer == sourceServer) {
-      // We're on the matching tab - update display
       currentOtp = extractedOtp;
       currentFullSms = fullMessage;
     } else {
-      // Different tab - save to that server's session for later
       await _savePendingOtpForServer(sourceServer, extractedOtp, fullMessage);
     }
 
