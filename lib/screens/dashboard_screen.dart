@@ -272,79 +272,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-  if (appState.mkError.isNotEmpty) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: VynoraTheme.error.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: VynoraTheme.error.withOpacity(0.3), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.error_outline, color: VynoraTheme.error, size: 18),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text("Could not load ranges", style: TextStyle(color: VynoraTheme.error, fontSize: 13, fontWeight: FontWeight.bold)),
-              ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: appState.mkError));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Error copied"), duration: Duration(seconds: 1)),
-                  );
-                },
-                child: const Icon(Icons.copy, color: VynoraTheme.error, size: 16),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: VynoraTheme.bgDark,
-              borderRadius: BorderRadius.circular(8),
+    if (appState.mkError.isNotEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: VynoraTheme.error.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: VynoraTheme.error.withOpacity(0.3), width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.error_outline, color: VynoraTheme.error, size: 18),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text("Could not load ranges", style: TextStyle(color: VynoraTheme.error, fontSize: 13, fontWeight: FontWeight.bold)),
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: appState.mkError));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Error copied"), duration: Duration(seconds: 1)),
+                    );
+                  },
+                  child: const Icon(Icons.copy, color: VynoraTheme.error, size: 16),
+                ),
+              ],
             ),
-            child: SelectableText(
-              appState.mkError,
-              style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontFamily: 'monospace', height: 1.5),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: VynoraTheme.bgDark, borderRadius: BorderRadius.circular(8)),
+              child: SelectableText(
+                appState.mkError,
+                style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontFamily: 'monospace', height: 1.5),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => appState.fetchPlatforms(),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: VynoraTheme.error.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.refresh, color: VynoraTheme.error, size: 14),
-                      SizedBox(width: 4),
-                      Text("Retry", style: TextStyle(color: VynoraTheme.error, fontSize: 11, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => appState.fetchPlatforms(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: VynoraTheme.error.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.refresh, color: VynoraTheme.error, size: 14),
+                    SizedBox(width: 4),
+                    Text("Retry", style: TextStyle(color: VynoraTheme.error, fontSize: 11, fontWeight: FontWeight.bold)),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+            ),
+          ],
+        ),
+      );
+    }
 
     if (appState.mkRanges.isEmpty) {
       return _buildInfoCard("No ranges available. Pull down to refresh.", Icons.inbox_outlined, VynoraTheme.textMuted);
     }
 
-    // Show ALL items without filtering (filter di app_state sudah handle valid)
     final items = appState.mkRanges;
 
     return Container(
@@ -386,10 +378,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 items: items,
                 titleBuilder: (item) => item['country']?.toString() ?? item['range']?.toString() ?? 'Unknown',
                 subtitleBuilder: (item) {
-                  final range = item['range']?.toString() ?? '';
                   final op = item['operator']?.toString() ?? '';
-                  if (range.isEmpty) return op.isNotEmpty ? op : 'No range info';
-                  return op.isNotEmpty ? '$range • $op' : range;
+                  final platforms = item['supported_platforms'];
+                  String platformStr = '';
+                  if (item['all_platforms'] == true) {
+                    platformStr = 'All Platforms';
+                  } else if (platforms is List && platforms.isNotEmpty) {
+                    platformStr = platforms.join(', ');
+                  }
+
+                  if (op.isNotEmpty && platformStr.isNotEmpty) return '$op • $platformStr';
+                  if (op.isNotEmpty) return op;
+                  if (platformStr.isNotEmpty) return platformStr;
+                  return 'No extra info';
                 },
                 trailingBuilder: (item) => (item['health']?.toString() ?? '').toUpperCase(),
                 dotColorBuilder: (item) {
@@ -962,14 +963,12 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
       ),
       child: Column(
         children: [
-          // Drag handle
           Container(
             margin: const EdgeInsets.only(top: 12),
             width: 40,
             height: 4,
             decoration: BoxDecoration(color: VynoraTheme.border, borderRadius: BorderRadius.circular(2)),
           ),
-          // Header
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
             child: Row(
@@ -987,7 +986,6 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
               ],
             ),
           ),
-          // Search
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
@@ -1011,7 +1009,6 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          // Count
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             child: Row(
@@ -1030,7 +1027,6 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
             ),
           ),
           const Divider(color: VynoraTheme.border, height: 1),
-          // List
           Expanded(
             child: _filtered.isEmpty
                 ? const Center(
