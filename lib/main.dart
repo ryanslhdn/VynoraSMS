@@ -1,24 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'providers/app_state.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/overlay_window.dart';
 import 'utils/theme.dart';
 
-// Entry point untuk Floating Window
-@pragma("vm:entry-point")
-void overlayMain() {
-  runApp(const MaterialApp(
-    debugShowCheckedModeBanner: false,
-    home: OverlayWindow(),
-  ));
-}
-
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await FlutterOverlayWindow.isPermissionGranted();
-  
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppState(),
