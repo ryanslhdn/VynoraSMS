@@ -11,7 +11,7 @@ class AppState extends ChangeNotifier {
   bool useCustomApi = false;
   String customApiKey = '';
   
-  String currentNumber = 'Belum ada nomor';
+  String currentNumber = 'No number yet';
   String currentOtp = 'Waiting for SMS...';
   String currentFullSms = '';
   bool isLoading = false;
@@ -22,9 +22,11 @@ class AppState extends ChangeNotifier {
   String selectedPlatform = '';
   String selectedRange = '';
 
-  // MKNetwork ranges
+  // MK ranges
   List<Map<String, dynamic>> mkRanges = [];
   String selectedMkRange = '';
+  bool isMkLoading = false;
+  String mkError = '';
 
   Timer? _pollingTimer;
   int? _mkRequestId;
@@ -59,17 +61,19 @@ class AppState extends ChangeNotifier {
     return selectedServer == 'ZebraSMS' ? AppConstants.defaultZebraApiKey : AppConstants.defaultMkApiKey;
   }
 
-  void fetchPlatforms() async {
+  Future<void> fetchPlatforms() async {
     if (selectedServer == 'ZebraSMS') {
       mkRanges.clear();
       selectedMkRange = '';
+      mkError = '';
+      isMkLoading = false;
       
       final res = await ApiService.getZebraLiveAccess(activeApiKey);
-      if (res != null && res['meta']['code'] == 0) {
+      if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
         platforms = List<Map<String, dynamic>>.from(res['data']['rows']);
         if (platforms.isNotEmpty) {
-          selectedPlatform = platforms[0]['sender'];
-          selectedRange = platforms[0]['ranges'][0];
+          selectedPlatform = platforms[0]['sender'].toString();
+          selectedRange = platforms[0]['ranges'][0].toString();
         }
       } else {
         platforms.clear();
@@ -80,16 +84,30 @@ class AppState extends ChangeNotifier {
       platforms.clear();
       selectedPlatform = '';
       selectedRange = '';
-      
+
+      isMkLoading = true;
+      mkError = '';
+      mkRanges.clear();
+      selectedMkRange = '';
+      notifyListeners();
+
       final res = await ApiService.getMkAccessList(activeApiKey);
-      if (res != null && res['meta']['code'] == 200) {
-        mkRanges = List<Map<String, dynamic>>.from(res['data']['items']);
-        if (mkRanges.isNotEmpty) {
-          selectedMkRange = mkRanges[0]['range'];
+      
+      isMkLoading = false;
+      
+      if (res == null) {
+        mkError = 'No response from server';
+      } else if (res['meta'] != null && res['meta']['code'] == 200) {
+        final items = res['data']?['items'];
+        if (items is List && items.isNotEmpty) {
+          mkRanges = List<Map<String, dynamic>>.from(items);
+          selectedMkRange = mkRanges[0]['range'].toString();
+          mkError = '';
+        } else {
+          mkError = 'No ranges available';
         }
       } else {
-        mkRanges.clear();
-        selectedMkRange = '';
+        mkError = res['message']?.toString() ?? 'Failed to load (code: ${res['meta']?['code']})';
       }
     }
     notifyListeners();
@@ -113,7 +131,7 @@ class AppState extends ChangeNotifier {
 
   void requestNumber(String customRange) async {
     isLoading = true;
-    currentNumber = 'Meminta nomor...';
+    currentNumber = 'Requesting number...';
     currentOtp = 'Waiting for SMS...';
     currentFullSms = '';
     notifyListeners();
@@ -130,7 +148,7 @@ class AppState extends ChangeNotifier {
     }
 
     if (rangeToUse.isEmpty) {
-      currentNumber = 'Pilih range terlebih dahulu';
+      currentNumber = 'Please select a range first';
       isLoading = false;
       notifyListeners();
       return;
@@ -138,22 +156,22 @@ class AppState extends ChangeNotifier {
 
     if (selectedServer == 'ZebraSMS') {
       final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
-      if (res != null && res['meta']['code'] == 0) {
+      if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
         currentNumber = res['data']['rows'][0]['number'];
         Clipboard.setData(ClipboardData(text: currentNumber));
         startPolling();
       } else {
-        currentNumber = 'Gagal ambil nomor';
+        currentNumber = 'Failed to get number';
       }
     } else {
       final res = await ApiService.requestMkNumber(activeApiKey, rangeToUse);
-      if (res != null && res['meta']['code'] == 200) {
+      if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
         currentNumber = res['data']['number'];
         _mkRequestId = res['data']['request_id'];
         Clipboard.setData(ClipboardData(text: currentNumber));
         startPolling();
       } else {
-        currentNumber = 'Gagal ambil nomor';
+        currentNumber = 'Failed to get number';
       }
     }
     isLoading = false;
@@ -165,7 +183,7 @@ class AppState extends ChangeNotifier {
     _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
       if (selectedServer == 'ZebraSMS') {
         final res = await ApiService.checkZebraUpdates(activeApiKey);
-        if (res != null && res['data'] != null && res['data']['rows'].isNotEmpty) {
+        if (res != null && res['data'] != null && res['data']['rows'] != null && res['data']['rows'].isNotEmpty) {
           final latest = res['data']['rows'][0];
           if (latest['number'] == currentNumber) {
             _handleNewOtp(latest['message']);
@@ -175,7 +193,7 @@ class AppState extends ChangeNotifier {
       } else {
         if (_mkRequestId == null) return;
         final res = await ApiService.checkMkStatus(activeApiKey, _mkRequestId!);
-        if (res != null && res['data'] != null && res['data']['results'].isNotEmpty) {
+        if (res != null && res['data'] != null && res['data']['results'] != null && res['data']['results'].isNotEmpty) {
           final status = res['data']['results'][0];
           if (status['status'] == 'success' || status['status'] == 'multiple') {
             _handleNewOtp(status['full_sms']);
