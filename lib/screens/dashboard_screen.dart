@@ -335,9 +335,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: ElevatedButton.styleFrom(
                 padding: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ).copyWith(
-                backgroundColor: WidgetStateProperty.all(Colors.transparent),
-                shadowColor: WidgetStateProperty.all(Colors.transparent),
+                // PERBAIKAN: MaterialStateProperty (bukan WidgetStateProperty)
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
               ),
               child: Ink(
                 decoration: BoxDecoration(
@@ -441,7 +441,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Status Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -479,7 +478,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 20),
             
-            // Number
             const Text(
               "YOUR NUMBER",
               style: TextStyle(
@@ -511,7 +509,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 22),
             
-            // OTP
             const Text(
               "VERIFICATION CODE",
               style: TextStyle(
@@ -553,7 +550,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
             
-            // Full SMS
             if (appState.currentFullSms.isNotEmpty) ...[
               const SizedBox(height: 16),
               Container(
