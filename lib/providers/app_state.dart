@@ -63,8 +63,11 @@ class AppState extends ChangeNotifier {
       for (int i = 0; i < activeNumbers.length; i++) {
         final n = activeNumbers[i];
         if (n.status == 'pending' && n.timeLeft == Duration.zero) {
-          activeNumbers[i] = n.copyWith(status: 'expired');
-          needsUpdate = true;
+          // JANGAN EXPIRE JIKA SERVERNYA LAMIX
+          if (n.server != 'LamixSMS') {
+            activeNumbers[i] = n.copyWith(status: 'expired');
+            needsUpdate = true;
+          }
         }
       }
       if (needsUpdate) _saveSession();
@@ -97,7 +100,8 @@ class AppState extends ChangeNotifier {
         final List<dynamic> decoded = jsonDecode(activeJson);
         activeNumbers = decoded.map((e) => ActiveNumber.fromJson(e)).toList();
         for (int i = 0; i < activeNumbers.length; i++) {
-          if (activeNumbers[i].status == 'pending' && activeNumbers[i].timeLeft == Duration.zero) {
+          // JANGAN EXPIRE LAMIX SAAT LOAD
+          if (activeNumbers[i].status == 'pending' && activeNumbers[i].timeLeft == Duration.zero && activeNumbers[i].server != 'LamixSMS') {
             activeNumbers[i] = activeNumbers[i].copyWith(status: 'expired');
           }
         }
@@ -431,7 +435,7 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // Poll Lamix (Multi-number support)
+      // Poll Lamix
       final lamixPending = activeNumbers.where((n) => n.server == 'LamixSMS' && n.status == 'pending').toList();
       if (lamixPending.isNotEmpty) {
         hasPending = true;
@@ -609,7 +613,7 @@ class AppState extends ChangeNotifier {
       number: cleanNum,
       range: ln.country,
       status: 'pending',
-      expiresAt: DateTime.now().add(const Duration(hours: 2)),
+      expiresAt: DateTime.now().add(const Duration(days: 365)), // Set 1 tahun agar abadi
     ));
     
     Clipboard.setData(ClipboardData(text: cleanNum));
