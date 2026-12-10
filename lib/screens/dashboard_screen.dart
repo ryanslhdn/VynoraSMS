@@ -42,7 +42,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         child: SafeArea(
           child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(), // Mencegah efek mental
+            physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.symmetric(horizontal: hp, vertical: 16),
             child: Center(
               child: ConstrainedBox(
@@ -142,7 +142,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ],
     );
   }
-
 
   Widget _buildServerSelector(AppState appState) {
     return Container(
@@ -401,7 +400,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ==========================================
-  // ACTIVE NUMBERS LIST (FIXED BUG)
+  // ACTIVE NUMBERS LIST (FIXED LAMIX TIMER)
   // ==========================================
   Widget _buildActiveNumbersList(AppState appState) {
     final filtered = appState.activeNumbers.where((n) => n.server == appState.selectedServer).toList();
@@ -458,7 +457,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     String timerText = "--:--";
-    if (isPending) {
+    // JIKA LAMIX, TIMER TIDAK DITAMPILKAN
+    if (isPending && n.server != 'LamixSMS') {
       final left = n.timeLeft.inSeconds;
       final m = (left ~/ 60).toString().padLeft(2, '0');
       final s = (left % 60).toString().padLeft(2, '0');
@@ -500,7 +500,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 Row(
                   children: [
-                    if (isPending) ...[
+                    // JIKA LAMIX, TIMER TIDAK DITAMPILKAN
+                    if (isPending && n.server != 'LamixSMS') ...[
                       const Icon(Icons.timer_outlined, color: Color(0xFF3B82F6), size: 12),
                       const SizedBox(width: 4),
                       Text(timerText, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
