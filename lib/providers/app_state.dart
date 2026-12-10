@@ -200,15 +200,15 @@ class AppState extends ChangeNotifier {
       if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
         final row = res['data']['rows'][0];
         final number = row['number'];
-        final expiresMs = row['expires_ms'] ?? (DateTime.now().millisecondsSinceEpoch + 20*60*1000);
         
+        // PERBAIKAN BUG TIMER ZEBRA: Paksa 20 Menit
         final newNum = ActiveNumber(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
           server: 'ZebraSMS',
           number: number,
           range: rangeToUse,
           status: 'pending',
-          expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresMs),
+          expiresAt: DateTime.now().add(const Duration(minutes: 20)),
         );
         activeNumbers.insert(0, newNum);
         Clipboard.setData(ClipboardData(text: number));
@@ -273,7 +273,6 @@ class AppState extends ChangeNotifier {
       final mkPending = activeNumbers.where((n) => n.server == 'MKNetwork' && n.status == 'pending' && n.requestId != null).toList();
       if (mkPending.isNotEmpty) {
         final ids = mkPending.map((e) => e.requestId!).toList();
-        // SEKARANG MEMANGGIL DENGAN LIST INT
         final res = await ApiService.checkMkStatus(activeApiKey, ids);
         if (res != null && res['data'] != null && res['data']['results'] != null) {
           final results = res['data']['results'] as List;
