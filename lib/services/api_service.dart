@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../utils/constants.dart';
 
 class ApiService {
   // === ZEBRA ===
@@ -66,7 +67,6 @@ class ApiService {
     } catch (e) { return null; }
   }
 
-  // PERBAIKAN: Menerima List<int> untuk batch check
   static Future<Map<String, dynamic>?> checkMkStatus(String apiKey, List<int> requestIds) async {
     try {
       final res = await http.post(
@@ -78,18 +78,42 @@ class ApiService {
     } catch (e) { return null; }
   }
 
-  // === LAMIX ===
-  static Future<Map<String, dynamic>?> getLamixMessages(
-    String token,
-    String number, {
-    int limit = 20,
-    DateTime? from,
-  }) async {
+  // === STEX SMS ===
+  static Future<Map<String, dynamic>?> getStexLiveAccess(String apiKey) async {
     try {
-      final cleanNumber = number.replaceAll(RegExp(r'[^0-9]'), '');
-      final params = <String, String>{'number': cleanNumber, 'limit': limit.toString()};
-      if (from != null) params['from'] = from.toUtc().toIso8601String();
+      final res = await http.get(
+        Uri.parse('${AppConstants.stexBaseUrl}/liveaccess'),
+        headers: {'mauthapi': apiKey.trim(), 'Accept': 'application/json'},
+      );
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
+  }
 
+  static Future<Map<String, dynamic>?> requestStexNumber(String apiKey, String range) async {
+    try {
+      final res = await http.post(
+        Uri.parse('${AppConstants.stexBaseUrl}/getnum'),
+        headers: {'mauthapi': apiKey.trim(), 'Content-Type': 'application/json'},
+        body: jsonEncode({'rid': range}),
+      );
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
+  }
+
+  static Future<Map<String, dynamic>?> checkStexOtp(String apiKey) async {
+    try {
+      final res = await http.get(
+        Uri.parse('${AppConstants.stexBaseUrl}/success-otp'),
+        headers: {'mauthapi': apiKey.trim(), 'Accept': 'application/json'},
+      );
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
+  }
+
+  // === LAMIX ===
+  static Future<Map<String, dynamic>?> getLamixMessages(String token, {int limit = 50}) async {
+    try {
+      final params = <String, String>{'limit': limit.toString()};
       final uri = Uri.https('panel.lamix.org', '/api/v1/messages', params);
       final res = await http.get(uri, headers: {
         'Authorization': 'Bearer ${token.trim()}',
@@ -102,24 +126,16 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>?> getLamixNumbers(
-    String token, {
-    String? after,
-    int limit = 500,
-  }) async {
+  static Future<Map<String, dynamic>?> getLamixNumbers(String token, {String? after, int limit = 500}) async {
     try {
       final params = <String, String>{'limit': limit.toString()};
       if (after != null && after.isNotEmpty) params['after'] = after;
-
       final uri = Uri.https('panel.lamix.org', '/api/v1/numbers', params);
       final res = await http.get(uri, headers: {
         'Authorization': 'Bearer ${token.trim()}',
         'Accept': 'application/json',
       });
-
-      if (res.statusCode == 200) {
-        return jsonDecode(res.body);
-      }
+      if (res.statusCode == 200) return jsonDecode(res.body);
       return {'_error': true, '_status_code': res.statusCode, '_body': res.body};
     } catch (e) {
       return {'_error': true, '_message': e.toString(), '_status_code': 0};
