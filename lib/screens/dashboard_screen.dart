@@ -42,8 +42,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         child: SafeArea(
           child: SingleChildScrollView(
-            // Gunakan ClampingScrollPhysics agar tidak memantul
-            physics: const ClampingScrollPhysics(),
+            physics: const ClampingScrollPhysics(), // Mencegah efek mental
             padding: EdgeInsets.symmetric(horizontal: hp, vertical: 16),
             child: Center(
               child: ConstrainedBox(
@@ -52,7 +51,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildHeader(context),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     _buildServerSelector(appState),
                     const SizedBox(height: 20),
                     
@@ -62,7 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       const SizedBox(height: 12),
                       _buildZebraRangeField(appState),
                       const SizedBox(height: 16),
-                      _buildRangeInput(appState),
+                      _buildRangeInput(appState, isCustomRangeNeeded: true),
                       const SizedBox(height: 20),
                       _buildActiveNumbersList(appState),
                     ] 
@@ -70,15 +69,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     else if (appState.selectedServer == 'MKNetwork') ...[
                       _buildMkRangeField(appState),
                       const SizedBox(height: 16),
-                      _buildRangeInput(appState),
+                      _buildRangeInput(appState, isCustomRangeNeeded: true),
                       const SizedBox(height: 20),
                       _buildActiveNumbersList(appState),
                     ] 
+                    // ===== STEX SMS =====
+                    else if (appState.selectedServer == 'StexSMS') ...[
+                      _buildStexRangeField(appState),
+                      const SizedBox(height: 16),
+                      _buildRangeInput(appState, isCustomRangeNeeded: true),
+                      const SizedBox(height: 20),
+                      _buildActiveNumbersList(appState),
+                    ]
                     // ===== LAMIX =====
                     else ...[
                       _buildLamixPanel(appState),
                       const SizedBox(height: 20),
-                      _buildLamixActiveSession(appState),
+                      _buildActiveNumbersList(appState),
                     ],
                     
                     const SizedBox(height: 24),
@@ -101,36 +108,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Row(
       children: [
         Container(
-          width: 52, height: 52,
+          width: 48, height: 48,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFFA855F7), Color(0xFF6D28D9)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.5), blurRadius: 16, spreadRadius: 1, offset: const Offset(0, 6)),
-            ],
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))],
           ),
-          child: const Center(
-            child: Text("V", style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -1)),
-          ),
+          child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -1))),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Vynora SMS",
-                style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.5),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                "SMS Panel Collection Hub",
-                style: TextStyle(color: VynoraTheme.textSecondary.withOpacity(0.8), fontSize: 11, fontWeight: FontWeight.w500, letterSpacing: 0.5),
-              ),
+              const Text("Vynora SMS", style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
+              Text("SMS Panel Collection Hub", style: TextStyle(color: VynoraTheme.textSecondary.withOpacity(0.8), fontSize: 10, fontWeight: FontWeight.w500)),
             ],
           ),
         ),
@@ -139,11 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
           child: Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
-            ),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))),
             child: const Icon(Icons.settings_outlined, color: Colors.white, size: 20),
           ),
         ),
@@ -154,25 +146,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildServerSelector(AppState appState) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: _buildPill("Zebra", Icons.cloud_outlined, appState.selectedServer == 'ZebraSMS', () {
-            if (appState.selectedServer != 'ZebraSMS') appState.updateSettings('ZebraSMS', appState.useCustomApi, appState.customApiKey);
-          })),
-          const SizedBox(width: 4),
-          Expanded(child: _buildPill("MK", Icons.dns_outlined, appState.selectedServer == 'MKNetwork', () {
-            if (appState.selectedServer != 'MKNetwork') appState.updateSettings('MKNetwork', appState.useCustomApi, appState.customApiKey);
-          })),
-          const SizedBox(width: 4),
-          Expanded(child: _buildPill("Lamix", Icons.terminal, appState.selectedServer == 'LamixSMS', () {
-            if (appState.selectedServer != 'LamixSMS') appState.updateSettings('LamixSMS', appState.useCustomApi, appState.customApiKey);
-          })),
-        ],
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withOpacity(0.08))),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: [
+            _buildPill("Zebra", Icons.cloud_outlined, appState.selectedServer == 'ZebraSMS', () {
+              if (appState.selectedServer != 'ZebraSMS') appState.updateSettings('ZebraSMS', appState.useCustomApi, appState.customApiKey);
+            }),
+            const SizedBox(width: 4),
+            _buildPill("MK", Icons.dns_outlined, appState.selectedServer == 'MKNetwork', () {
+              if (appState.selectedServer != 'MKNetwork') appState.updateSettings('MKNetwork', appState.useCustomApi, appState.customApiKey);
+            }),
+            const SizedBox(width: 4),
+            _buildPill("Stex", Icons.security, appState.selectedServer == 'StexSMS', () {
+              if (appState.selectedServer != 'StexSMS') appState.updateSettings('StexSMS', appState.useCustomApi, appState.customApiKey);
+            }),
+            const SizedBox(width: 4),
+            _buildPill("Lamix", Icons.terminal, appState.selectedServer == 'LamixSMS', () {
+              if (appState.selectedServer != 'LamixSMS') appState.updateSettings('LamixSMS', appState.useCustomApi, appState.customApiKey);
+            }),
+          ],
+        ),
       ),
     );
   }
@@ -183,30 +179,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
           gradient: isActive ? VynoraTheme.primaryGradient : null,
           color: isActive ? null : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
-          boxShadow: isActive ? [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 2))] : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, size: 14, color: isActive ? Colors.white : VynoraTheme.textSecondary),
             const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: isActive ? Colors.white : VynoraTheme.textSecondary,
-                  fontSize: 12,
-                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            Text(label, style: TextStyle(color: isActive ? Colors.white : VynoraTheme.textSecondary, fontSize: 12, fontWeight: isActive ? FontWeight.w800 : FontWeight.w600)),
           ],
         ),
       ),
@@ -214,7 +198,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ==========================================
-  // ZEBRA & MK FIELDS
+  // FIELDS FOR SERVERS
   // ==========================================
   Widget _buildZebraSenderField(AppState appState) => _buildPickerField(
         label: "SENDER ID",
@@ -257,27 +241,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildMkRangeField(AppState appState) {
-    if (appState.isMkLoading) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white.withOpacity(0.02), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05))),
-        child: const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
-      );
-    }
-    if (appState.mkError.isNotEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.red.withOpacity(0.3))),
-        child: Text(appState.mkError, style: const TextStyle(color: Colors.redAccent, fontSize: 10)),
-      );
-    }
-    if (appState.mkRanges.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white.withOpacity(0.02), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05))),
-        child: const Center(child: Text("No ranges available", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 12))),
-      );
-    }
+    if (appState.isMkLoading) return _buildLoadingState();
+    if (appState.mkError.isNotEmpty) return _buildErrorState(appState.mkError);
+    if (appState.mkRanges.isEmpty) return _buildEmptyState("No ranges available");
+
     return _buildPickerField(
       label: "RANGE",
       hintText: "Tap to select",
@@ -291,8 +258,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final op = i['operator']?.toString() ?? '';
             final p = i['supported_platforms'];
             String ps = '';
-            if (i['all_platforms'] == true) { ps = 'All'; } 
-            else if (p is List && p.isNotEmpty) { ps = p.join(', '); }
+            if (i['all_platforms'] == true) { ps = 'All'; } else if (p is List && p.isNotEmpty) { ps = p.join(', '); }
             return [op, ps].where((s) => s.isNotEmpty).join(' • ');
           },
           trailingBuilder: (i) => (i['health']?.toString() ?? '').toUpperCase(),
@@ -308,11 +274,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _buildStexRangeField(AppState appState) {
+    if (appState.isStexLoading) return _buildLoadingState();
+    if (appState.stexError.isNotEmpty) return _buildErrorState(appState.stexError);
+    if (appState.stexRanges.isEmpty) return _buildEmptyState("No ranges available");
+
+    return _buildPickerField(
+      label: "SENDER / RANGE",
+      hintText: "Tap to select",
+      currentDisplay: appState.selectedStexRange.isNotEmpty ? "${appState.selectedStexPlatform} - ${appState.selectedStexRange}" : "Not selected",
+      onTap: () async {
+        final picked = await _showPicker(
+          title: "Select Stex Range (${appState.stexRanges.length})",
+          items: appState.stexRanges,
+          titleBuilder: (i) => i['sid']?.toString() ?? 'Unknown',
+          subtitleBuilder: (i) => i['range']?.toString() ?? '',
+          valueOf: (i) => i['range']?.toString() ?? '',
+          currentValue: appState.selectedStexRange,
+        );
+        if (picked != null && picked.isNotEmpty) {
+          final item = appState.stexRanges.firstWhere((e) => e['range'] == picked);
+          appState.setStexPlatform(item['sid'], picked);
+        }
+      },
+    );
+  }
+
   Widget _buildPickerField({required String label, required String hintText, required String currentDisplay, required VoidCallback? onTap}) {
     final hasValue = currentDisplay != 'Not selected' && currentDisplay != 'Loading...';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withOpacity(0.06), width: 1)),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -326,19 +318,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               decoration: BoxDecoration(
                 color: onTap == null ? Colors.black26 : Colors.white.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+                border: Border.all(color: Colors.white.withOpacity(0.08)),
               ),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       hasValue ? currentDisplay : hintText,
-                      style: TextStyle(
-                        color: hasValue ? Colors.white : VynoraTheme.textMuted,
-                        fontSize: 13,
-                        fontFamily: 'monospace',
-                        fontWeight: hasValue ? FontWeight.bold : FontWeight.normal,
-                      ),
+                      style: TextStyle(color: hasValue ? Colors.white : VynoraTheme.textMuted, fontSize: 13, fontFamily: 'monospace', fontWeight: hasValue ? FontWeight.bold : FontWeight.normal),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -352,10 +339,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildRangeInput(AppState appState) {
+  Widget _buildRangeInput(AppState appState, {required bool isCustomRangeNeeded}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.06), width: 1)),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.06))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -365,7 +352,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             controller: _rangeController,
             style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
             decoration: InputDecoration(
-              hintText: appState.selectedServer == 'ZebraSMS' ? appState.selectedRange : appState.selectedMkRange,
+              hintText: appState.selectedServer == 'ZebraSMS' 
+                  ? appState.selectedRange 
+                  : appState.selectedServer == 'MKNetwork' 
+                      ? appState.selectedMkRange 
+                      : appState.selectedStexRange,
               hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12),
               prefixIcon: const Icon(Icons.tag, color: VynoraTheme.textSecondary, size: 18),
               filled: true,
@@ -409,13 +400,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ==========================================
-  // COMPACT ACTIVE NUMBERS LIST (BUG FIXED)
+  // ACTIVE NUMBERS LIST (FIXED BUG)
   // ==========================================
   Widget _buildActiveNumbersList(AppState appState) {
     final filtered = appState.activeNumbers.where((n) => n.server == appState.selectedServer).toList();
-    if (filtered.isEmpty) {
-      return const SizedBox();
-    }
+    if (filtered.isEmpty) return const SizedBox();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +420,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -445,29 +433,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildNumberCard(AppState appState, ActiveNumber n) {
-    // 1. Cek apakah OTP ada terlebih dahulu
     final hasOtp = n.otp.isNotEmpty;
     final isPending = n.status == 'pending' && !n.isExpired;
     final isExpired = n.status == 'expired' || n.isExpired;
 
-    // 2. Tentukan Label & Warna berdasarkan prioritas
     Color statusColor;
     String statusLabel;
     
     if (hasOtp) {
       if (isExpired) {
-        statusLabel = "EXPIRED"; // OTP ada, tapi nomor expired
-        statusColor = const Color(0xFFF59E0B); // Orange
+        statusLabel = "EXPIRED"; 
+        statusColor = const Color(0xFFF59E0B);
       } else {
         statusLabel = "SUCCESS";
-        statusColor = const Color(0xFF10B981); // Hijau
+        statusColor = const Color(0xFF10B981);
       }
     } else if (isPending) {
       statusLabel = "WAITING";
-      statusColor = const Color(0xFF3B82F6); // Biru
+      statusColor = const Color(0xFF3B82F6);
     } else {
       statusLabel = "EXPIRED";
-      statusColor = Colors.redAccent; // Merah
+      statusColor = Colors.redAccent;
     }
 
     String timerText = "--:--";
@@ -478,13 +464,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       timerText = "$m:$s";
     }
 
-    // 3. Border Card
-    Color borderColor;
-    if (hasOtp) {
-      borderColor = isExpired ? const Color(0xFFF59E0B).withOpacity(0.4) : const Color(0xFF10B981).withOpacity(0.4);
-    } else {
-      borderColor = Colors.white.withOpacity(0.08);
-    }
+    Color borderColor = hasOtp ? (isExpired ? const Color(0xFFF59E0B).withOpacity(0.4) : const Color(0xFF10B981).withOpacity(0.4)) : Colors.white.withOpacity(0.08);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -492,16 +472,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: hasOtp 
-            ? [
-                (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.08), 
-                Colors.white.withOpacity(0.02)
-              ]
-            : [Colors.white.withOpacity(0.03), Colors.white.withOpacity(0.01)],
+          colors: hasOtp ? [(isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.08), Colors.white.withOpacity(0.02)] : [Colors.white.withOpacity(0.03), Colors.white.withOpacity(0.01)],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor, width: 1),
-        boxShadow: hasOtp && !isExpired ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.1), blurRadius: 15, spreadRadius: 1)] : null,
+        boxShadow: hasOtp && !isExpired ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.1), blurRadius: 15)] : null,
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -551,7 +526,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const Text("VERIFICATION CODE", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
             const SizedBox(height: 4),
             
-            // 4. TAMPILAN OTP (PRIORITAS UTAMA: Jika ada OTP, TAMPILKAN!)
             if (hasOtp)
               Row(
                 children: [
@@ -561,7 +535,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       decoration: BoxDecoration(
                         color: (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.3), width: 1),
+                        border: Border.all(color: (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.3)),
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -575,15 +549,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               )
             else if (isPending)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 2),
-                child: Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontStyle: FontStyle.italic)),
-              )
+              const Padding(padding: EdgeInsets.symmetric(vertical: 2), child: Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontStyle: FontStyle.italic)))
             else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 2),
-                child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 13, fontStyle: FontStyle.italic)),
-              ),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 2), child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 13, fontStyle: FontStyle.italic))),
 
             if (hasOtp && n.fullSms.isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -600,161 +568,93 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ==========================================
-  // LAMIX PANEL & ACTIVE SESSION
+  // LAMIX PANEL
   // ==========================================
   Widget _buildLamixPanel(AppState appState) {
     final hasPool = appState.lamixPool.isNotEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [const Color(0xFF00BCD4).withOpacity(0.12), Colors.white.withOpacity(0.02)],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF00BCD4).withOpacity(0.3), width: 1),
-            boxShadow: [BoxShadow(color: const Color(0xFF00BCD4).withOpacity(0.08), blurRadius: 20, spreadRadius: 2)],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [const Color(0xFF00BCD4).withOpacity(0.12), Colors.white.withOpacity(0.02)]),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF00BCD4).withOpacity(0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFF00BCD4), Color(0xFF0097A7)]),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.terminal, color: Colors.white, size: 18),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("Lamix Pool", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
-                        SizedBox(height: 2),
-                        Text("Random pick from your pool", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10)),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xFF00BCD4).withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
-                    child: Text("${appState.lamixPool.length}", style: const TextStyle(color: Color(0xFF4DD0E1), fontSize: 12, fontWeight: FontWeight.bold)),
-                  ),
-                ],
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF00BCD4), Color(0xFF0097A7)]), borderRadius: BorderRadius.circular(10)),
+                child: const Icon(Icons.terminal, color: Colors.white, size: 18),
               ),
-              if (appState.usingDefaultLamix) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: const Color(0xFF00BCD4).withOpacity(0.08), borderRadius: BorderRadius.circular(8)),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.info_outline, color: Color(0xFF4DD0E1), size: 12),
-                      SizedBox(width: 6),
-                      Expanded(child: Text("Using Vynora's shared Lamix API", style: TextStyle(color: Color(0xFF4DD0E1), fontSize: 10))),
-                    ],
-                  ),
-                ),
-              ],
-              if (appState.lamixImportError.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.red.withOpacity(0.3))),
-                  child: Text(appState.lamixImportError, style: const TextStyle(color: Colors.redAccent, fontSize: 10)),
-                ),
-              ],
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: appState.isLamixImporting ? null : () async {
-                    if (hasPool) {
-                      await _handleLamixGetNumber(appState);
-                    } else {
-                      await _handleLamixImport(appState);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
-                  child: Ink(
-                    decoration: BoxDecoration(
-                      gradient: appState.isLamixImporting ? null : const LinearGradient(colors: [Color(0xFF00BCD4), Color(0xFF0097A7)]),
-                      color: appState.isLamixImporting ? Colors.white10 : null,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: appState.isLamixImporting ? null : [BoxShadow(color: const Color(0xFF00BCD4).withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))],
-                    ),
-                    child: Center(
-                      child: appState.isLamixImporting
-                          ? Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-                                const SizedBox(width: 10),
-                                Text("Importing ${appState.lamixImportProgress}...", style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                              ],
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(hasPool ? Icons.bolt : Icons.cloud_download, color: Colors.white, size: 20),
-                                const SizedBox(width: 8),
-                                Text(hasPool ? "GET NUMBER" : "IMPORT NUMBERS", style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                              ],
-                            ),
-                    ),
-                  ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Lamix Pool", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 2),
+                    Text("Random pick from your pool", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10)),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  hasPool ? "Tap again for different random numbers" : "Fetch all your Lamix numbers first",
-                  style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 9, fontStyle: FontStyle.italic),
-                ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xFF00BCD4).withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
+                child: Text("${appState.lamixPool.length}", style: const TextStyle(color: Color(0xFF4DD0E1), fontSize: 12, fontWeight: FontWeight.bold)),
               ),
-              if (hasPool) ...[
-                const SizedBox(height: 12),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _showManagePoolModal(appState),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(border: Border.all(color: Colors.white.withOpacity(0.1)), borderRadius: BorderRadius.circular(10)),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.tune, size: 12, color: Color(0xFF4DD0E1)),
-                        SizedBox(width: 6),
-                        Text("Manage Pool", style: TextStyle(color: Color(0xFF4DD0E1), fontSize: 11, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
-        ),
-        if (hasPool) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.08))),
-            child: Row(
+          if (appState.lamixImportError.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.red.withOpacity(0.3))),
+              child: Text(appState.lamixImportError, style: const TextStyle(color: Colors.redAccent, fontSize: 10)),
+            ),
+          ],
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: appState.isLamixImporting ? null : () async {
+                if (hasPool) {
+                  await _handleLamixGetNumber(appState);
+                } else {
+                  await _handleLamixImport(appState);
+                }
+              },
+              style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: appState.isLamixImporting ? null : const LinearGradient(colors: [Color(0xFF00BCD4), Color(0xFF0097A7)]),
+                  color: appState.isLamixImporting ? Colors.white10 : null,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: appState.isLamixImporting
+                      ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                          const SizedBox(width: 10),
+                          Text("Importing ${appState.lamixImportProgress}...", style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                        ])
+                      : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(hasPool ? Icons.bolt : Icons.cloud_download, color: Colors.white, size: 20),
+                          const SizedBox(width: 8),
+                          Text(hasPool ? "GET NUMBER" : "IMPORT NUMBERS", style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                        ]),
+                ),
+              ),
+            ),
+          ),
+          if (hasPool) ...[
+            const SizedBox(height: 12),
+            Row(
               children: [
-                const Icon(Icons.filter_alt_outlined, color: VynoraTheme.textSecondary, size: 14),
-                const SizedBox(width: 8),
-                const Text("Country", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.bold)),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Container(
                     height: 36,
@@ -777,115 +677,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildLamixActiveSession(AppState appState) {
-    if (!appState.isLamixMonitoring) return const SizedBox();
-    
-    final hasOtp = appState.currentLamixOtp != 'Waiting for SMS...' && appState.currentLamixOtp.isNotEmpty && appState.currentLamixOtp != 'Waiting...';
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeOutQuart,
-      decoration: BoxDecoration(
-        color: hasOtp ? const Color(0xFF10B981).withOpacity(0.05) : Colors.white.withOpacity(0.03),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: hasOtp ? const Color(0xFF10B981).withOpacity(0.4) : Colors.white.withOpacity(0.08), width: 1),
-        boxShadow: hasOtp ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.15), blurRadius: 20, spreadRadius: 2)] : null,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: (hasOtp ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withOpacity(0.15), borderRadius: BorderRadius.circular(6)),
-                  child: Row(
-                    children: [
-                      _buildPulseDot(hasOtp ? const Color(0xFF10B981) : const Color(0xFFF59E0B), !hasOtp),
-                      const SizedBox(width: 6),
-                      Text(hasOtp ? "SUCCESS" : "WAITING", style: TextStyle(color: hasOtp ? const Color(0xFF10B981) : const Color(0xFFF59E0B), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
-                    ],
-                  ),
-                ),
+                const SizedBox(width: 10),
                 GestureDetector(
-                  onTap: () => appState.stopLamixMonitoring(),
+                  onTap: () => _showManagePoolModal(appState),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
-                    child: const Text("STOP", style: TextStyle(color: Colors.redAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                    child: const Icon(Icons.tune, size: 16, color: Color(0xFF4DD0E1)),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            const Text("YOUR NUMBER", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(child: Text(appState.lamixNumber, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800, fontFamily: 'monospace'), overflow: TextOverflow.ellipsis)),
-                _buildCopyChip(appState.lamixNumber),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Text("VERIFICATION CODE", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    switchInCurve: Curves.easeOutBack,
-                    child: hasOtp
-                        ? Container(
-                            key: ValueKey(appState.currentLamixOtp),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981).withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3), width: 1),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(appState.currentLamixOtp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 20, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 4)),
-                            ),
-                          )
-                        : const Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontStyle: FontStyle.italic)),
-                  ),
-                ),
-                if (hasOtp) ...[
-                  const SizedBox(width: 8),
-                  _buildCopyChip(appState.currentLamixOtp, isOtp: true),
-                ],
-              ],
-            ),
-            if (appState.currentLamixFullSms.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white.withOpacity(0.05))),
-                child: Text(appState.currentLamixFullSms, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
 
   // ==========================================
-  // LIVE LOGS & HELPERS
+  // LIVE LOGS
   // ==========================================
   Widget _buildLiveLogs(AppState appState) {
     return Column(
@@ -908,7 +718,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             if (appState.liveLogs.isNotEmpty)
               GestureDetector(
-                behavior: HitTestBehavior.opaque,
                 onTap: () => appState.clearLogs(),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -923,15 +732,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 30),
             decoration: BoxDecoration(color: Colors.white.withOpacity(0.02), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05))),
-            child: const Center(
-              child: Column(
-                children: [
-                  Icon(Icons.inbox_outlined, color: VynoraTheme.textMuted, size: 30),
-                  SizedBox(height: 8),
-                  Text("No OTP history yet", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 12)),
-                ],
-              ),
-            ),
+            child: const Center(child: Column(children: [Icon(Icons.inbox_outlined, color: VynoraTheme.textMuted, size: 30), SizedBox(height: 8), Text("No OTP history yet", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 12))])),
           )
         else
           ListView.builder(
@@ -943,11 +744,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.03),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withOpacity(0.06)),
-                ),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.06))),
                 child: Row(
                   children: [
                     Container(
@@ -976,13 +773,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // ==========================================
+  // HELPERS & MODALS
+  // ==========================================
+  Widget _buildLoadingState() => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white.withOpacity(0.02), borderRadius: BorderRadius.circular(16)), child: const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))));
+  Widget _buildErrorState(String error) => Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.red.withOpacity(0.3))), child: Text(error, style: const TextStyle(color: Colors.redAccent, fontSize: 10)));
+  Widget _buildEmptyState(String msg) => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white.withOpacity(0.02), borderRadius: BorderRadius.circular(16)), child: Center(child: Text(msg, style: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12))));
+
   Widget _buildPulseDot(Color c, bool pulse) => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.4, end: 1.0),
         duration: Duration(milliseconds: pulse ? 800 : 1),
-        builder: (_, v, __) => Container(
-          width: 6, height: 6,
-          decoration: BoxDecoration(color: c.withOpacity(pulse ? v : 1), shape: BoxShape.circle, boxShadow: [BoxShadow(color: c.withOpacity(0.5 * v), blurRadius: 4, spreadRadius: 1 * v)]),
-        ),
+        builder: (_, v, __) => Container(width: 6, height: 6, decoration: BoxDecoration(color: c.withOpacity(pulse ? v : 1), shape: BoxShape.circle, boxShadow: [BoxShadow(color: c.withOpacity(0.5 * v), blurRadius: 4, spreadRadius: 1 * v)])),
         onEnd: pulse ? () => setState(() {}) : null,
       );
 
@@ -990,27 +791,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         behavior: HitTestBehavior.opaque,
         onTap: () {
           Clipboard.setData(ClipboardData(text: v));
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text("${isOtp ? 'OTP' : 'Number'} copied"),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: const Color(0xFF10B981),
-            duration: const Duration(seconds: 1),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${isOtp ? 'OTP' : 'Number'} copied"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 1)));
         },
         child: Container(
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: (isOtp ? const Color(0xFF10B981) : const Color(0xFF8B5CF6)).withOpacity(0.15),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: (isOtp ? const Color(0xFF10B981) : const Color(0xFF8B5CF6)).withOpacity(0.3), width: 1),
-          ),
+          decoration: BoxDecoration(color: (isOtp ? const Color(0xFF10B981) : const Color(0xFF8B5CF6)).withOpacity(0.15), borderRadius: BorderRadius.circular(8), border: Border.all(color: (isOtp ? const Color(0xFF10B981) : const Color(0xFF8B5CF6)).withOpacity(0.3))),
           child: Icon(Icons.copy_rounded, size: 14, color: isOtp ? const Color(0xFF10B981) : const Color(0xFFA78BFA)),
         ),
       );
 
-  // ==========================================
-  // MODALS & DIALOGS
-  // ==========================================
   Future<String?> _showPicker({
     required String title,
     required List<Map<String, dynamic>> items,
@@ -1026,14 +815,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _VynoraPickerSheet(
-        title: title,
-        items: items,
-        titleBuilder: titleBuilder,
-        subtitleBuilder: subtitleBuilder,
-        trailingBuilder: trailingBuilder,
-        dotColorBuilder: dotColorBuilder,
-        valueOf: valueOf,
-        currentValue: currentValue,
+        title: title, items: items, titleBuilder: titleBuilder, subtitleBuilder: subtitleBuilder, trailingBuilder: trailingBuilder, dotColorBuilder: dotColorBuilder, valueOf: valueOf, currentValue: currentValue,
       ),
     );
   }
@@ -1042,7 +824,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await appState.importLamixNumbers();
     if (!mounted) return;
     if (appState.lamixPool.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Imported ${appState.lamixPool.length} numbers"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 2)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Imported ${appState.lamixPool.length} numbers"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981)));
     } else if (appState.lamixImportError.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(appState.lamixImportError), behavior: SnackBarBehavior.floating, backgroundColor: Colors.redAccent));
     }
@@ -1096,7 +878,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         children: candidates.map((ln) => Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12, width: 1)),
+                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -1126,8 +908,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00BCD4), foregroundColor: Colors.white, padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                                   onPressed: () {
                                     Navigator.pop(ctx);
-                                    appState.monitorLamixNumber(ln);
-                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Monitoring ${ln.number}"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 2)));
+                                    appState.addLamixToActive(ln);
                                   },
                                   child: const Text("USE THIS NUMBER", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
                                 ),
@@ -1244,11 +1025,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     GestureDetector(
                                       behavior: HitTestBehavior.opaque,
                                       onTap: () { appState.deleteLamixNumber(n.number); setLocalState(() {}); },
-                                      child: Container(
-                                        padding: const EdgeInsets.all(6),
-                                        decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
-                                        child: const Icon(Icons.delete_outline, size: 14, color: Colors.redAccent),
-                                      ),
+                                      child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.1), borderRadius: BorderRadius.circular(6)), child: const Icon(Icons.delete_outline, size: 14, color: Colors.redAccent)),
                                     ),
                                   ],
                                 ),
@@ -1276,16 +1053,7 @@ class _VynoraPickerSheet extends StatefulWidget {
   final Color Function(Map<String, dynamic>)? dotColorBuilder;
   final String Function(Map<String, dynamic>) valueOf;
   final String? currentValue;
-  const _VynoraPickerSheet({
-    required this.title,
-    required this.items,
-    required this.titleBuilder,
-    this.subtitleBuilder,
-    this.trailingBuilder,
-    this.dotColorBuilder,
-    required this.valueOf,
-    this.currentValue,
-  });
+  const _VynoraPickerSheet({required this.title, required this.items, required this.titleBuilder, this.subtitleBuilder, this.trailingBuilder, this.dotColorBuilder, required this.valueOf, this.currentValue});
   @override
   State<_VynoraPickerSheet> createState() => _VynoraPickerSheetState();
 }
@@ -1295,27 +1063,16 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
   late List<Map<String, dynamic>> _filtered;
 
   @override
-  void initState() {
-    super.initState();
-    _filtered = widget.items;
-  }
-
+  void initState() { super.initState(); _filtered = widget.items; }
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  void dispose() { _searchController.dispose(); super.dispose(); }
 
   void _filter(String q) {
     setState(() {
-      if (q.isEmpty) {
-        _filtered = widget.items;
-      } else {
+      if (q.isEmpty) { _filtered = widget.items; }
+      else {
         final s = q.toLowerCase();
-        _filtered = widget.items.where((i) =>
-            widget.titleBuilder(i).toLowerCase().contains(s) ||
-            (widget.subtitleBuilder?.call(i) ?? '').toLowerCase().contains(s) ||
-            widget.valueOf(i).toLowerCase().contains(s)).toList();
+        _filtered = widget.items.where((i) => widget.titleBuilder(i).toLowerCase().contains(s) || (widget.subtitleBuilder?.call(i) ?? '').toLowerCase().contains(s) || widget.valueOf(i).toLowerCase().contains(s)).toList();
       }
     });
   }
@@ -1343,21 +1100,11 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
               controller: _searchController,
               onChanged: _filter,
               style: const TextStyle(color: Colors.white, fontSize: 13),
-              decoration: InputDecoration(
-                hintText: "Search...",
-                hintStyle: const TextStyle(color: VynoraTheme.textMuted),
-                prefixIcon: const Icon(Icons.search, color: VynoraTheme.textSecondary, size: 18),
-                filled: true,
-                fillColor: Colors.white.withOpacity(0.05),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              ),
+              decoration: InputDecoration(hintText: "Search...", hintStyle: const TextStyle(color: VynoraTheme.textMuted), prefixIcon: const Icon(Icons.search, color: VynoraTheme.textSecondary, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)),
             ),
           ),
           const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            child: Text("${_filtered.length} item${_filtered.length > 1 ? 's' : ''}", style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10)),
-          ),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6), child: Text("${_filtered.length} item${_filtered.length > 1 ? 's' : ''}", style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10))),
           const Divider(color: Colors.white12, height: 1),
           Expanded(
             child: _filtered.isEmpty
@@ -1376,35 +1123,21 @@ class _VynoraPickerSheetState extends State<_VynoraPickerSheet> {
                         onTap: () => Navigator.pop(context, value),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFF8B5CF6).withOpacity(0.1) : null,
-                            border: Border(bottom: BorderSide(color: Colors.white12, width: 0.5)),
-                          ),
+                          decoration: BoxDecoration(color: isSelected ? const Color(0xFF8B5CF6).withOpacity(0.1) : null, border: Border(bottom: BorderSide(color: Colors.white12, width: 0.5))),
                           child: Row(
                             children: [
-                              if (dc != null) ...[
-                                Container(width: 6, height: 6, decoration: BoxDecoration(color: dc, shape: BoxShape.circle)),
-                                const SizedBox(width: 10),
-                              ],
+                              if (dc != null) ...[Container(width: 6, height: 6, decoration: BoxDecoration(color: dc, shape: BoxShape.circle)), const SizedBox(width: 10)],
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(widget.titleBuilder(item), style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: isSelected ? FontWeight.bold : FontWeight.w500), overflow: TextOverflow.ellipsis),
-                                    if (sub != null && sub.isNotEmpty)
-                                      Text(sub, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontFamily: 'monospace'), overflow: TextOverflow.ellipsis),
+                                    if (sub != null && sub.isNotEmpty) Text(sub, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontFamily: 'monospace'), overflow: TextOverflow.ellipsis),
                                   ],
                                 ),
                               ),
-                              if (tr != null && tr.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: Text(tr, style: TextStyle(color: dc ?? VynoraTheme.textMuted, fontSize: 9, fontWeight: FontWeight.bold)),
-                                ),
-                              if (isSelected) ...[
-                                const SizedBox(width: 6),
-                                const Icon(Icons.check_circle, color: Color(0xFFA78BFA), size: 16),
-                              ],
+                              if (tr != null && tr.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 6), child: Text(tr, style: TextStyle(color: dc ?? VynoraTheme.textMuted, fontSize: 9, fontWeight: FontWeight.bold))),
+                              if (isSelected) ...[const SizedBox(width: 6), const Icon(Icons.check_circle, color: Color(0xFFA78BFA), size: 16)],
                             ],
                           ),
                         ),
