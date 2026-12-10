@@ -13,7 +13,10 @@ import '../utils/constants.dart';
 class AppState extends ChangeNotifier {
   String selectedServer = 'ZebraSMS';
   bool useCustomApi = false;
-  String customApiKey = '';
+  String customZebraKey = '';
+  String customMkKey = '';
+  String customStexKey = '';
+  String lamixToken = '';
   
   bool isLoading = false;
   List<OtpLog> liveLogs = [];
@@ -38,7 +41,6 @@ class AppState extends ChangeNotifier {
   String stexError = '';
 
   // LAMIX POOL
-  String lamixToken = '';
   List<LamixNumber> lamixPool = [];
   bool isLamixImporting = false;
   String lamixImportError = '';
@@ -73,9 +75,12 @@ class AppState extends ChangeNotifier {
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     selectedServer = prefs.getString('server') ?? 'ZebraSMS';
+    
+    // API Keys
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
-    customApiKey = prefs.getString('customApiKey') ?? '';
-
+    customZebraKey = prefs.getString('customZebraKey') ?? '';
+    customMkKey = prefs.getString('customMkKey') ?? '';
+    customStexKey = prefs.getString('customStexKey') ?? '';
     lamixToken = prefs.getString('lamixToken') ?? '';
 
     final poolJson = prefs.getString('lamixPool');
@@ -126,7 +131,6 @@ class AppState extends ChangeNotifier {
     final activeJson = jsonEncode(activeNumbers.map((e) => e.toJson()).toList());
     await prefs.setString('activeNumbers', activeJson);
     
-    await prefs.setString('lamixToken', lamixToken);
     await prefs.setString('selectedPlatform', selectedPlatform);
     await prefs.setString('selectedRange', selectedRange);
     await prefs.setString('selectedMkRange', selectedMkRange);
@@ -139,14 +143,29 @@ class AppState extends ChangeNotifier {
     await prefs.setString('lamixPool', poolJson);
   }
 
-  void updateSettings(String server, bool isCustom, String apiKey) async {
+  void switchServer(String server) async {
+    if (selectedServer == server) return;
     selectedServer = server;
-    useCustomApi = isCustom;
-    customApiKey = apiKey;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('server', server);
+    notifyListeners();
+    fetchPlatforms();
+    
+    if (server != 'LamixSMS' && activeNumbers.any((n) => n.server == server && n.status == 'pending')) {
+      startPolling();
+    }
+  }
+
+  void updateApiSettings(bool isCustom, String zebraKey, String mkKey, String stexKey) async {
+    useCustomApi = isCustom;
+    customZebraKey = zebraKey;
+    customMkKey = mkKey;
+    customStexKey = stexKey;
+    final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('useCustomApi', isCustom);
-    await prefs.setString('customApiKey', apiKey);
+    await prefs.setString('customZebraKey', zebraKey);
+    await prefs.setString('customMkKey', mkKey);
+    await prefs.setString('customStexKey', stexKey);
     notifyListeners();
     fetchPlatforms();
   }
@@ -159,10 +178,15 @@ class AppState extends ChangeNotifier {
   }
 
   String get activeApiKey {
-    if (useCustomApi && customApiKey.isNotEmpty) return customApiKey.trim();
-    if (selectedServer == 'ZebraSMS') return AppConstants.defaultZebraApiKey;
-    if (selectedServer == 'MKNetwork') return AppConstants.defaultMkApiKey;
-    if (selectedServer == 'StexSMS') return AppConstants.defaultStexApiKey;
+    if (selectedServer == 'ZebraSMS') {
+      return (useCustomApi && customZebraKey.isNotEmpty) ? customZebraKey.trim() : AppConstants.defaultZebraApiKey;
+    }
+    if (selectedServer == 'MKNetwork') {
+      return (useCustomApi && customMkKey.isNotEmpty) ? customMkKey.trim() : AppConstants.defaultMkApiKey;
+    }
+    if (selectedServer == 'StexSMS') {
+      return (useCustomApi && customStexKey.isNotEmpty) ? customStexKey.trim() : AppConstants.defaultStexApiKey;
+    }
     return '';
   }
 
@@ -289,7 +313,7 @@ class AppState extends ChangeNotifier {
           number: row['number'],
           range: rangeToUse,
           status: 'pending',
-          expiresAt: DateTime.now().add(const Duration(minutes: 20)), // FIXED 20 MINS
+          expiresAt: DateTime.now().add(const Duration(minutes: 20)),
         ));
         Clipboard.setData(ClipboardData(text: row['number']));
         startPolling();
@@ -394,7 +418,6 @@ class AppState extends ChangeNotifier {
           final otps = res['data']['otps'] as List;
           for (var o in otps) {
             final num = o['number']?.toString();
-            // Stex returns without + (e.g. 447404333228)
             final cleanNum = num != null && !num.startsWith('+') ? '+$num' : num;
             final idx = activeNumbers.indexWhere((n) => (n.number == cleanNum || n.number == num) && n.status == 'pending');
             if (idx != -1) {
@@ -446,7 +469,6 @@ class AppState extends ChangeNotifier {
   }
 
   void _addLiveLog(String number, String otp, String fullMsg, String server) {
-    // Prevent duplicate log for same OTP within 5 secs
     if (liveLogs.isNotEmpty) {
       final recent = liveLogs[0];
       if (recent.pureOtp == otp && recent.server == server) return;
@@ -575,20 +597,19 @@ class AppState extends ChangeNotifier {
     await _saveSession();
   }
 
-  // Add Lamix Number to active list
   void addLamixToActive(LamixNumber ln) {
     final cleanNum = '+${ln.number}';
     if (activeNumbers.any((n) => n.number == cleanNum && n.status == 'pending')) {
-      return; // Already active
+      return;
     }
     
     activeNumbers.insert(0, ActiveNumber(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       server: 'LamixSMS',
-      number: cleanNum, // Add + prefix for consistency
+      number: cleanNum,
       range: ln.country,
       status: 'pending',
-      expiresAt: DateTime.now().add(const Duration(hours: 2)), // Lamix doesn't have strict 20min
+      expiresAt: DateTime.now().add(const Duration(hours: 2)),
     ));
     
     Clipboard.setData(ClipboardData(text: cleanNum));
