@@ -143,6 +143,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+
   Widget _buildServerSelector(AppState appState) {
     return Container(
       padding: const EdgeInsets.all(4),
@@ -153,19 +154,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Row(
           children: [
             _buildPill("Zebra", Icons.cloud_outlined, appState.selectedServer == 'ZebraSMS', () {
-              if (appState.selectedServer != 'ZebraSMS') appState.updateSettings('ZebraSMS', appState.useCustomApi, appState.customApiKey);
+              appState.switchServer('ZebraSMS');
             }),
             const SizedBox(width: 4),
             _buildPill("MK", Icons.dns_outlined, appState.selectedServer == 'MKNetwork', () {
-              if (appState.selectedServer != 'MKNetwork') appState.updateSettings('MKNetwork', appState.useCustomApi, appState.customApiKey);
+              appState.switchServer('MKNetwork');
             }),
             const SizedBox(width: 4),
             _buildPill("Stex", Icons.security, appState.selectedServer == 'StexSMS', () {
-              if (appState.selectedServer != 'StexSMS') appState.updateSettings('StexSMS', appState.useCustomApi, appState.customApiKey);
+              appState.switchServer('StexSMS');
             }),
             const SizedBox(width: 4),
             _buildPill("Lamix", Icons.terminal, appState.selectedServer == 'LamixSMS', () {
-              if (appState.selectedServer != 'LamixSMS') appState.updateSettings('LamixSMS', appState.useCustomApi, appState.customApiKey);
+              appState.switchServer('LamixSMS');
             }),
           ],
         ),
