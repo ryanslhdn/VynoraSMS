@@ -59,7 +59,7 @@ class _AdminScreenState extends State<AdminScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF16102A),
         title: const Text("Clear Pool?", style: TextStyle(color: Colors.white)),
-        content: Text("Remove ALL $type numbers from database?", style: const TextStyle(color: Colors.white70)),
+        content: Text("Remove ALL $type numbers from database? This action cannot be undone.", style: const TextStyle(color: Colors.white70)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
           ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text("Clear All")),
@@ -85,10 +85,10 @@ class _AdminScreenState extends State<AdminScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF16102A),
         title: const Text("Delete User?", style: TextStyle(color: Colors.white)),
-        content: Text("Hapus user $username beserta seluruh nomor yang sedang dia pegang?", style: const TextStyle(color: Colors.white70)),
+        content: Text("Are you sure you want to permanently delete and ban $username?", style: const TextStyle(color: Colors.white70)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
-          ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text("Delete")),
+          ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text("Delete & Ban")),
         ],
       ),
     );
@@ -99,7 +99,7 @@ class _AdminScreenState extends State<AdminScreen> {
       
       if (msg != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: VynoraTheme.success));
-        _refreshUsers(); // Refresh list setelah hapus
+        _refreshUsers();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to delete user."), backgroundColor: Colors.redAccent));
       }
@@ -113,7 +113,7 @@ class _AdminScreenState extends State<AdminScreen> {
       child: Scaffold(
         backgroundColor: VynoraTheme.bgDark,
         appBar: AppBar(
-          title: const Text("Admin Panel", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+          title: const Text("Admin Control Panel", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
           backgroundColor: VynoraTheme.bgCard,
           iconTheme: const IconThemeData(color: Colors.white),
           elevation: 0,
@@ -180,7 +180,7 @@ class _AdminScreenState extends State<AdminScreen> {
               Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))),
             ]),
             const SizedBox(height: 16),
-            const Text("Kelola nomor dari database Vercel. Tarik nomor baru atau bersihkan seluruh pool.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12, height: 1.5)),
+            const Text("Manage numbers from the Vercel database. Sync new numbers or completely wipe the pool.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12, height: 1.5)),
             const SizedBox(height: 24),
             Row(
               children: [
@@ -243,14 +243,14 @@ class _AdminScreenState extends State<AdminScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text("Pesan ini akan muncul di dashboard seluruh user.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12)),
+            const Text("This message will appear on all users' dashboards.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12)),
             const SizedBox(height: 20),
             TextField(
               controller: _msgCtrl,
               maxLines: 5,
               style: const TextStyle(color: Colors.white, fontSize: 14),
               decoration: InputDecoration(
-                hintText: "Tulis pengumuman di sini...",
+                hintText: "Type announcement here...",
                 hintStyle: const TextStyle(color: VynoraTheme.textMuted),
                 filled: true, 
                 fillColor: Colors.black26,
@@ -291,14 +291,14 @@ class _AdminScreenState extends State<AdminScreen> {
             children: [
               const Icon(Icons.error_outline, color: Colors.redAccent, size: 40),
               const SizedBox(height: 10),
-              const Text("Gagal memuat users", style: TextStyle(color: Colors.redAccent)),
-              TextButton(onPressed: _refreshUsers, child: const Text("Coba Lagi")),
+              const Text("Failed to load users", style: TextStyle(color: Colors.redAccent)),
+              TextButton(onPressed: _refreshUsers, child: const Text("Try Again")),
             ],
           ),
         );
         final users = snapshot.data!;
         
-        if (users.isEmpty) return const Center(child: Text("Belum ada user terdaftar", style: TextStyle(color: VynoraTheme.textMuted)));
+        if (users.isEmpty) return const Center(child: Text("No registered users found", style: TextStyle(color: VynoraTheme.textMuted)));
 
         return ListView.separated(
           padding: const EdgeInsets.all(16),
