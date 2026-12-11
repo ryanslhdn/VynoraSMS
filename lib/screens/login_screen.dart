@@ -1,118 +1,55 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../providers/app_state.dart';
-import '../utils/theme.dart';
+import { redis } from './_db'
+import crypto from 'crypto'
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+  
+  const { username, password } = req.body
+  if (!username || username.length < 3) return res.status(400).json({ error: 'Username invalid' })
+  if (!password || password.length < 4) return res.status(400).json({ error: 'Password must be at least 4 characters' })
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _userCtrl = TextEditingController();
-  final _passCtrl = TextEditingController();
-  bool _obscureText = true;
+  const cleanUsername = username.toLowerCase().replace(/[^a-z0-9_]/g, '')
+  const adminUsername = process.env.ADMIN_USERNAME || 'admin_vynora'
+  const adminPassword = process.env.ADMIN_PASSWORD // Wajib di-set di Vercel
+  const isAdmin = cleanUsername === adminUsername
+  
+  // 1. CEK APAKAH USER DI-BAN
+  const isBanned = await redis.sismember('banned_users', cleanUsername)
+  if (isBanned) return res.status(403).json({ error: 'This account has been suspended by Admin.' })
 
-  void _login() async {
-    final user = _userCtrl.text.trim();
-    final pass = _passCtrl.text.trim();
-    
-    if (user.isEmpty || pass.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Username and Password cannot be empty"), backgroundColor: Colors.redAccent));
-      return;
+  // 2. PROTEKSI KHUSUS ADMIN
+  if (isAdmin) {
+    if (!adminPassword) {
+      return res.status(500).json({ error: 'ADMIN_PASSWORD is not configured in Vercel.' })
     }
+    if (password !== adminPassword) {
+      return res.status(401).json({ error: 'Invalid admin credentials.' })
+    }
+  } else {
+    // 3. VALIDASI UNTUK USER BIASA
+    let savedPassword = await redis.get(`user:${cleanUsername}:password`)
     
-    final appState = context.read<AppState>();
-    final error = await appState.login(user, pass);
-    
-    if (error != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.redAccent));
+    if (!savedPassword) {
+      // REGISTER BARU: Simpan password
+      await redis.set(`user:${cleanUsername}:password`, password)
+      await redis.sadd('all_users', cleanUsername)
+    } else {
+      if (savedPassword !== password) {
+        return res.status(401).json({ error: 'Incorrect password for this username.' })
+      }
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final isLoggingIn = appState.loadingServer == 'auth';
-
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF130A26), Color(0xFF0A0518), Color(0xFF05020D)]),
-        ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 80, height: 80,
-                  decoration: BoxDecoration(gradient: VynoraTheme.primaryGradient, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 10))]),
-                  child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900))),
-                ),
-                const SizedBox(height: 32),
-                const Text("Welcome to Vynora", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                const Text("Enter your credentials to access the hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
-                const SizedBox(height: 40),
-                
-                // Username Field
-                TextField(
-                  controller: _userCtrl,
-                  style: const TextStyle(color: Colors.white, fontSize: 16),
-                  decoration: InputDecoration(
-                    hintText: "Username (e.g. budi_sms)",
-                    hintStyle: const TextStyle(color: VynoraTheme.textMuted),
-                    prefixIcon: const Icon(Icons.person_outline, color: VynoraTheme.primaryLight),
-                    filled: true, fillColor: Colors.white.withOpacity(0.05),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 20),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Password Field
-                TextField(
-                  controller: _passCtrl,
-                  obscureText: _obscureText,
-                  style: const TextStyle(color: Colors.white, fontSize: 16),
-                  decoration: InputDecoration(
-                    hintText: "Password / PIN",
-                    hintStyle: const TextStyle(color: VynoraTheme.textMuted),
-                    prefixIcon: const Icon(Icons.lock_outline, color: VynoraTheme.primaryLight),
-                    suffixIcon: GestureDetector(
-                      onTap: () => setState(() => _obscureText = !_obscureText),
-                      child: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, color: VynoraTheme.textSecondary, size: 20),
-                    ),
-                    filled: true, fillColor: Colors.white.withOpacity(0.05),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 20),
-                  ),
-                  onSubmitted: (_) => _login(),
-                ),
-                const SizedBox(height: 24),
-
-                SizedBox(
-                  width: double.infinity, height: 54,
-                  child: ElevatedButton(
-                    onPressed: isLoggingIn ? null : _login,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: VynoraTheme.primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      elevation: 8, shadowColor: VynoraTheme.primary.withOpacity(0.5),
-                    ),
-                    child: isLoggingIn 
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text("LOGIN / REGISTER", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1.2)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  // 4. BUAT / AMBIL TOKEN
+  let token = await redis.get(`user:${cleanUsername}:token`)
+  if (!token) {
+    token = `vyn_${crypto.randomUUID().replace(/-/g, '')}`
+    await redis.set(`user:${cleanUsername}:token`, token)
+    await redis.sadd('all_users', cleanUsername)
   }
+  
+  await redis.set(`token:${token}`, cleanUsername)
+  await redis.set(`user:${cleanUsername}:last_active`, Date.now().toString())
+  
+  res.status(200).json({ username: cleanUsername, token, isAdmin })
 }
