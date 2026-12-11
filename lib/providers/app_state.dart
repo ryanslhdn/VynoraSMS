@@ -25,6 +25,9 @@ class AppState extends ChangeNotifier {
   List<ActiveNumber> activeNumbers = [];
   int tick = 0;
 
+  // FITUR BARU: Auto Delete
+  bool autoDeleteUsed = false;
+
   List<Map<String, dynamic>> platforms = [];
   String selectedPlatform = '';
   String selectedRange = '';
@@ -34,19 +37,16 @@ class AppState extends ChangeNotifier {
   bool isMkLoading = false;
   String mkError = '';
 
-  // STEX
   List<Map<String, dynamic>> stexRanges = [];
   String selectedStexPlatform = '';
   String selectedStexRange = '';
   bool isStexLoading = false;
   String stexError = '';
 
-  // NEXOR POOL
   List<Map<String, dynamic>> nexorPool = [];
   bool isNexorImporting = false;
   String nexorError = '';
 
-  // LAMIX POOL
   List<LamixNumber> lamixPool = [];
   bool isLamixImporting = false;
   String lamixImportError = '';
@@ -90,12 +90,13 @@ class AppState extends ChangeNotifier {
     customStexKey = prefs.getString('customStexKey') ?? '';
     customNexorKey = prefs.getString('customNexorKey') ?? '';
     lamixToken = prefs.getString('lamixToken') ?? '';
+    
+    // LOAD FITUR BARU
+    autoDeleteUsed = prefs.getBool('autoDeleteUsed') ?? false;
 
     final nexorJson = prefs.getString('nexorPool');
     if (nexorJson != null) {
-      try {
-        nexorPool = List<Map<String, dynamic>>.from(jsonDecode(nexorJson));
-      } catch (e) { nexorPool = []; }
+      try { nexorPool = List<Map<String, dynamic>>.from(jsonDecode(nexorJson)); } catch (e) { nexorPool = []; }
     }
 
     final poolJson = prefs.getString('lamixPool');
@@ -157,6 +158,14 @@ class AppState extends ChangeNotifier {
     final poolJson = jsonEncode(lamixPool.map((e) => e.toJson()).toList());
     await prefs.setString('lamixPool', poolJson);
     await prefs.setString('nexorPool', jsonEncode(nexorPool));
+    await prefs.setBool('autoDeleteUsed', autoDeleteUsed);
+  }
+
+  void setAutoDeleteUsed(bool val) async {
+    autoDeleteUsed = val;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('autoDeleteUsed', val);
+    notifyListeners();
   }
 
   void switchServer(String server) async {
@@ -218,7 +227,6 @@ class AppState extends ChangeNotifier {
 
   bool get usingDefaultLamix => lamixToken.trim().isEmpty;
 
-  // =============== FETCH PLATFORMS / RANGES ===============
   Future<void> fetchPlatforms() async {
     if (selectedServer == 'LamixSMS' || selectedServer == 'NexorSMS') { notifyListeners(); return; }
     
@@ -293,10 +301,7 @@ class AppState extends ChangeNotifier {
           final sid = srv['sid'].toString();
           final ranges = srv['ranges'] as List;
           for (var r in ranges) {
-            stexRanges.add({
-              'sid': sid,
-              'range': r.toString(),
-            });
+            stexRanges.add({'sid': sid, 'range': r.toString()});
           }
         }
         if (stexRanges.isNotEmpty) {
@@ -315,7 +320,6 @@ class AppState extends ChangeNotifier {
   List<Map<String, dynamic>> _toMapList(List list) =>
       list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
 
-  // =============== REQUEST NUMBER ===============
   void requestNumber(String customRange) async {
     if (selectedServer == 'LamixSMS' || selectedServer == 'NexorSMS') return;
     isLoading = true;
@@ -328,14 +332,7 @@ class AppState extends ChangeNotifier {
       final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
       if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
         final row = res['data']['rows'][0];
-        activeNumbers.insert(0, ActiveNumber(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          server: 'ZebraSMS',
-          number: row['number'],
-          range: rangeToUse,
-          status: 'pending',
-          expiresAt: DateTime.now().add(const Duration(minutes: 20)),
-        ));
+        activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'ZebraSMS', number: row['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
         Clipboard.setData(ClipboardData(text: row['number']));
         startPolling();
       }
@@ -347,15 +344,7 @@ class AppState extends ChangeNotifier {
       final res = await ApiService.requestMkNumber(activeApiKey, rangeToUse);
       if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
         final data = res['data'];
-        activeNumbers.insert(0, ActiveNumber(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          server: 'MKNetwork',
-          number: data['number'],
-          range: rangeToUse,
-          status: 'pending',
-          expiresAt: DateTime.now().add(Duration(seconds: data['seconds_remaining'] ?? 900)),
-          requestId: data['request_id'],
-        ));
+        activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'MKNetwork', number: data['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(Duration(seconds: data['seconds_remaining'] ?? 900)), requestId: data['request_id']));
         Clipboard.setData(ClipboardData(text: data['number']));
         startPolling();
       }
@@ -367,14 +356,7 @@ class AppState extends ChangeNotifier {
       final res = await ApiService.requestStexNumber(activeApiKey, rangeToUse);
       if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
         final data = res['data'];
-        activeNumbers.insert(0, ActiveNumber(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          server: 'StexSMS',
-          number: data['full_number'],
-          range: rangeToUse,
-          status: 'pending',
-          expiresAt: DateTime.now().add(const Duration(minutes: 20)),
-        ));
+        activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'StexSMS', number: data['full_number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
         Clipboard.setData(ClipboardData(text: data['full_number']));
         startPolling();
       }
@@ -383,7 +365,6 @@ class AppState extends ChangeNotifier {
     isLoading = false; notifyListeners(); _saveSession();
   }
 
-  // =============== POLLING ===============
   void startPolling() {
     _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
@@ -452,7 +433,7 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // Poll Lamix
+      // Poll Lamix (Multi-number support)
       final lamixPending = activeNumbers.where((n) => n.server == 'LamixSMS' && n.status == 'pending').toList();
       if (lamixPending.isNotEmpty) {
         hasPending = true;
@@ -469,6 +450,12 @@ class AppState extends ChangeNotifier {
               activeNumbers[idx] = activeNumbers[idx].copyWith(status: 'success', otp: otp, fullSms: msg);
               _addLiveLog(num, otp, msg, 'LamixSMS');
               Clipboard.setData(ClipboardData(text: otp));
+              
+              // FITUR BARU: Hapus Lamix otomatis jika diaktifkan
+              if (autoDeleteUsed) {
+                lamixPool.removeWhere((e) => e.number == num);
+                _saveSession();
+              }
             }
           }
         }
@@ -488,6 +475,12 @@ class AppState extends ChangeNotifier {
               activeNumbers[idx] = activeNumbers[idx].copyWith(status: 'success', otp: otp, fullSms: msg);
               _addLiveLog(n.number, otp, msg, 'NexorSMS');
               Clipboard.setData(ClipboardData(text: otp));
+
+              // FITUR BARU: Hapus Nexor otomatis jika diaktifkan
+              if (autoDeleteUsed) {
+                nexorPool.removeWhere((e) => e['number'].toString().contains(n.number.replaceAll('+', '')));
+                _saveSession();
+              }
             }
           }
         }
