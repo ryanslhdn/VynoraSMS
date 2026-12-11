@@ -42,6 +42,18 @@ class ApiService {
     return null;
   }
 
+  // FITUR BARU: Hapus nomor dari antrean backend (Vercel)
+  static Future<bool> deleteBackendNumber(String token, String number) async {
+    try {
+      final res = await http.post(
+        Uri.parse('${AppConstants.backendUrl}/delete-number'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'token': token, 'number': number}),
+      );
+      return res.statusCode == 200;
+    } catch (e) { return false; }
+  }
+
   static Future<List<dynamic>?> getNotifications() async {
     try {
       final res = await http.get(Uri.parse('${AppConstants.backendUrl}/notifications'));
