@@ -332,7 +332,7 @@ class AppState extends ChangeNotifier {
         final res = await ApiService.getBackendNumber(token, selectedServer.toLowerCase());
         
         if (res != null && res['number'] != null) {
-          final numStr = res['number'].toString(); // PASTIKAN STRING
+          final numStr = res['number'].toString(); 
           
           activeNumbers.insert(0, ActiveNumber(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -364,7 +364,7 @@ class AppState extends ChangeNotifier {
           final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
           if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
             final row = res['data']['rows'][0];
-            final numStr = row['number'].toString(); // PASTIKAN STRING
+            final numStr = row['number'].toString(); 
             activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'ZebraSMS', number: numStr, range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
             Clipboard.setData(ClipboardData(text: numStr));
             startPolling();
@@ -373,7 +373,7 @@ class AppState extends ChangeNotifier {
           final res = await ApiService.requestMkNumber(activeApiKey, rangeToUse);
           if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
             final data = res['data'];
-            final numStr = data['number'].toString(); // PASTIKAN STRING
+            final numStr = data['number'].toString(); 
             activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'MKNetwork', number: numStr, range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(Duration(seconds: data['seconds_remaining'] ?? 900)), requestId: data['request_id']));
             Clipboard.setData(ClipboardData(text: numStr));
             startPolling();
@@ -382,7 +382,7 @@ class AppState extends ChangeNotifier {
           final res = await ApiService.requestStexNumber(activeApiKey, rangeToUse);
           if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
             final data = res['data'];
-            final numStr = data['full_number'].toString(); // PASTIKAN STRING
+            final numStr = data['full_number'].toString(); 
             activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'StexSMS', number: numStr, range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
             Clipboard.setData(ClipboardData(text: numStr));
             startPolling();
