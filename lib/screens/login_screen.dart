@@ -24,6 +24,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    // PERBAIKAN: Cek loadingServer == 'auth', bukan isLoading
+    final isLoggingIn = appState.loadingServer == 'auth';
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -62,13 +65,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 SizedBox(
                   width: double.infinity, height: 54,
                   child: ElevatedButton(
-                    onPressed: appState.isLoading ? null : _login,
+                    onPressed: isLoggingIn ? null : _login,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: VynoraTheme.primary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 8, shadowColor: VynoraTheme.primary.withOpacity(0.5),
                     ),
-                    child: appState.isLoading 
+                    child: isLoggingIn 
                       ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : const Text("LOGIN / REGISTER", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1.2)),
                   ),
