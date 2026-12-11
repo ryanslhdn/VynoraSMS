@@ -21,6 +21,8 @@ class AppState extends ChangeNotifier {
   String customStexKey = '';
 
   List<String> notifications = [];
+  int lastNotifClearTime = 0;
+
   String? loadingServer; 
   
   List<OtpLog> liveLogs = [];
@@ -77,6 +79,8 @@ class AppState extends ChangeNotifier {
     isAdmin = prefs.getBool('isAdmin') ?? false;
     isLoggedIn = token.isNotEmpty;
 
+    lastNotifClearTime = prefs.getInt('lastNotifClearTime') ?? 0;
+
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
     customZebraKey = prefs.getString('customZebraKey') ?? '';
     customMkKey = prefs.getString('customMkKey') ?? '';
@@ -108,8 +112,11 @@ class AppState extends ChangeNotifier {
 
     if (isLoggedIn) {
       await syncBackendNumbers();
-      _fetchNotifications();
+      fetchNotifications();
       startPolling();
+      
+      // PERBAIKAN: Tarik data Zebra (dan server standalone lain) saat aplikasi pertama dibuka
+      fetchPlatforms();
     }
   }
 
@@ -154,6 +161,7 @@ class AppState extends ChangeNotifier {
     await prefs.setString('selectedStexRange', selectedStexRange);
     await prefs.setString('activeNumbers', jsonEncode(activeNumbers.map((e) => e.toJson()).toList()));
     await prefs.setString('liveLogs', jsonEncode(liveLogs.map((e) => e.toJson()).toList()));
+    await prefs.setInt('lastNotifClearTime', lastNotifClearTime);
   }
 
   Future<bool> login(String user) async {
@@ -172,8 +180,9 @@ class AppState extends ChangeNotifier {
       await _saveSession();
       notifyListeners();
       await syncBackendNumbers();
-      _fetchNotifications();
+      fetchNotifications();
       startPolling();
+      fetchPlatforms(); // Tarik data setelah login sukses
       return true;
     }
     notifyListeners();
@@ -201,18 +210,31 @@ class AppState extends ChangeNotifier {
     activeNumbers.clear(); 
     liveLogs.clear(); 
     notifications.clear();
+    lastNotifClearTime = 0;
     
     _pollingTimer?.cancel();
     notifyListeners();
     _saveSession();
   }
 
-  Future<void> _fetchNotifications() async {
+  Future<void> fetchNotifications() async {
     final notifs = await ApiService.getNotifications();
     if (notifs != null) {
-      notifications = notifs.map((n) => n['message']?.toString() ?? '').toList();
+      final filtered = notifs.where((n) {
+        final time = int.tryParse(n['time']?.toString() ?? '0') ?? 0;
+        return time > lastNotifClearTime;
+      }).map((n) => n['message']?.toString() ?? '').toList();
+      
+      notifications = filtered;
       notifyListeners();
     }
+  }
+
+  Future<void> clearNotifications() async {
+    lastNotifClearTime = DateTime.now().millisecondsSinceEpoch;
+    notifications.clear();
+    await _saveSession();
+    notifyListeners();
   }
 
   Future<String?> adminSync(String type) async {
@@ -404,7 +426,7 @@ class AppState extends ChangeNotifier {
     if (!isLoggedIn && activeNumbers.isEmpty) return;
     
     _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
+    _pollingTimer = Timer.periodic(const Duration(seconds: 6), (timer) async {
       bool hasPendingBackend = false;
       bool hasPendingStandalone = false;
 
