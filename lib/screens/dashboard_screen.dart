@@ -267,44 +267,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           const SizedBox(height: 25),
-          SizedBox(
-            height: 66,
-            child: ElevatedButton(
-              onPressed: isCurrentLoading ? null : () async {
-                final err = await appState.requestNumber('');
-                if (err != null && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.zero, backgroundColor: Colors.transparent,
-                disabledBackgroundColor: Colors.transparent, shadowColor: Colors.transparent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-              ),
-              child: Ink(
-                decoration: BoxDecoration(
-                  gradient: isCurrentLoading ? null : const LinearGradient(colors: [Color(0xFF9B4DFF), Color(0xFF762BFF), Color(0xFF5014E8)]),
-                  color: isCurrentLoading ? Colors.white10 : null,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: isCurrentLoading ? null : [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 18, offset: const Offset(0, 6))],
-                ),
-                child: Center(
-                  child: isCurrentLoading
-                      ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 3)
-                      : const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.bolt_rounded, color: Colors.white, size: 27),
-                            SizedBox(width: 10),
-                            Text('GET NUMBER', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                            SizedBox(width: 12),
-                            Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 17),
-                          ],
-                        ),
+          
+          // ================= PERBAIKAN TOMBOL GET NUMBER =================
+          Container(
+            height: 48, // Tinggi dikurangi (sebelumnya 66)
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16), // Radius disesuaikan
+              boxShadow: isCurrentLoading ? null : [
+                BoxShadow(
+                  color: VynoraTheme.primary.withOpacity(0.3),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                )
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias, // Memastikan bayangan terpotong rapi (tumpul)
+              child: InkWell(
+                onTap: isCurrentLoading ? null : () async {
+                  final err = await appState.requestNumber('');
+                  if (err != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
+                  }
+                },
+                child: Ink(
+                  decoration: BoxDecoration(
+                    gradient: isCurrentLoading ? null : const LinearGradient(
+                      colors: [Color(0xFF9B4DFF), Color(0xFF762BFF), Color(0xFF5014E8)]
+                    ),
+                    color: isCurrentLoading ? Colors.white10 : null,
+                  ),
+                  child: Center(
+                    child: isCurrentLoading
+                        ? const SizedBox(
+                            width: 20, height: 20, 
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)
+                          )
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.bolt_rounded, color: Colors.white, size: 20), // Ikon lebih kecil
+                              SizedBox(width: 8),
+                              Text(
+                                'GET NUMBER', 
+                                style: TextStyle(
+                                  color: Colors.white, 
+                                  fontSize: 14, // Font diperkecil (sebelumnya 18)
+                                  fontWeight: FontWeight.w800, 
+                                  letterSpacing: 1
+                                )
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 14), // Ikon lebih kecil
+                            ],
+                          ),
+                  ),
                 ),
               ),
             ),
           ),
+          // ===============================================================
+
         ],
       ),
     );
