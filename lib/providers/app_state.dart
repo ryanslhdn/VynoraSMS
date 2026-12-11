@@ -162,11 +162,11 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('lastNotifClearTime', lastNotifClearTime);
   }
 
-  Future<bool> login(String user) async {
+  Future<String?> login(String user, String pass) async {
     loadingServer = 'auth'; 
     notifyListeners();
     
-    final res = await ApiService.login(user);
+    final res = await ApiService.login(user, pass);
     
     loadingServer = null;
     
@@ -181,10 +181,11 @@ class AppState extends ChangeNotifier {
       fetchNotifications();
       startPolling();
       fetchPlatforms();
-      return true;
+      return null; // Return null berarti sukses (tidak ada error)
     }
+    
     notifyListeners();
-    return false;
+    return res?['error'] ?? "Connection failed"; // Return pesan error
   }
 
   void logout() async {
