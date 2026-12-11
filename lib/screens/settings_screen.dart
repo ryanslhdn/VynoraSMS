@@ -37,46 +37,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _saveNow() {
     if (!mounted) return;
     final appState = Provider.of<AppState>(context, listen: false);
-    appState.updateApiSettings(
-      _isCustom,
-      _zebraController.text.trim(),
-      _mkController.text.trim(),
-      _stexController.text.trim(),
-    );
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Settings saved permanently"), behavior: SnackBarBehavior.floating, backgroundColor: VynoraTheme.success),
-    );
+    appState.updateApiSettings(_isCustom, _zebraController.text.trim(), _mkController.text.trim(), _stexController.text.trim());
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("API Settings saved"), behavior: SnackBarBehavior.floating, backgroundColor: VynoraTheme.success));
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final horizontalPad = MediaQuery.of(context).size.width < 360 ? 12.0 : 20.0;
+    final hp = MediaQuery.of(context).size.width < 360 ? 12.0 : 20.0;
 
     return Scaffold(
-      resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Color(0xFF1A0F2E), Color(0xFF0F0920), VynoraTheme.bgDark],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A0F2E), Color(0xFF0F0920), VynoraTheme.bgDark])),
         child: SafeArea(
           child: Column(
             children: [
-              // HEADER
+              // Header
               Padding(
-                padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 8),
+                padding: EdgeInsets.fromLTRB(hp, 8, hp, 8),
                 child: Row(
                   children: [
                     GestureDetector(
                       onTap: () { _saveNow(); Navigator.pop(context); },
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(14), border: Border.all(color: VynoraTheme.border)),
-                        child: const Icon(Icons.arrow_back, color: VynoraTheme.textPrimary, size: 20),
-                      ),
+                      child: Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(14), border: Border.all(color: VynoraTheme.border)), child: const Icon(Icons.arrow_back, color: VynoraTheme.textPrimary, size: 20)),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(child: Text("Settings", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 20, fontWeight: FontWeight.bold))),
@@ -84,16 +67,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-              // BODY
+              
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.all(horizontalPad),
+                  padding: EdgeInsets.all(hp),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildProfileCard(appState),
                       const SizedBox(height: 16),
-                      _buildApiCard(appState),
+                      _buildApiCard(),
                       const SizedBox(height: 16),
                       _buildLogoutButton(appState),
                       const SizedBox(height: 40),
@@ -125,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(appState.username, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                Text(appState.isAdmin ? "Administrator" : "Regular User", style: TextStyle(color: appState.isAdmin ? Colors.redAccent : VynoraTheme.textSecondary, fontSize: 12)),
+                Text(appState.isAdmin ? "Administrator" : "Regular User", style: TextStyle(color: appState.isAdmin ? Colors.redAccent : VynoraTheme.success, fontSize: 12, fontWeight: FontWeight.bold)),
               ],
             ),
           ),
@@ -134,33 +117,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildApiCard(AppState appState) {
+  Widget _buildApiCard() {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: VynoraTheme.border)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            children: [
-              Icon(Icons.key, color: VynoraTheme.primaryLight, size: 20),
-              SizedBox(width: 8),
-              Text("Custom API Keys (Zebra/MK/Stex)", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold)),
-            ],
-          ),
+          const Row(children: [Icon(Icons.key, color: VynoraTheme.primaryLight, size: 20), SizedBox(width: 8), Text("Custom API Keys (Zebra/MK/Stex)", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold))]),
           const SizedBox(height: 16),
           Row(
             children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text("Use Custom API Keys", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
-                    SizedBox(height: 2),
-                    Text("Turn off to use app's default APIs", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11)),
-                  ],
-                ),
-              ),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text("Use Custom API Keys", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)), SizedBox(height: 2), Text("Turn off to use app's defaults", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11))])),
               Switch(value: _isCustom, activeColor: Colors.white, activeTrackColor: VynoraTheme.primary, onChanged: (val) => setState(() => _isCustom = val)),
             ],
           ),
@@ -171,16 +139,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildKeyField("MKNetwork API Key", _mkController),
             const SizedBox(height: 12),
             _buildKeyField("StexSMS API Key", _stexController),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity, height: 48,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: VynoraTheme.primary.withOpacity(0.15), foregroundColor: VynoraTheme.primaryLight, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), side: BorderSide(color: VynoraTheme.primary.withOpacity(0.3))),
-                onPressed: _saveNow,
-                icon: const Icon(Icons.save, size: 16),
-                label: const Text("Save All Keys", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-              ),
-            ),
           ],
         ],
       ),
@@ -189,11 +147,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildKeyField(String label, TextEditingController controller) {
     return TextField(
-      controller: controller,
-      style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontFamily: 'monospace'),
+      controller: controller, style: const TextStyle(color: VynoraTheme.textPrimary, fontSize: 13, fontFamily: 'monospace'),
       decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 12),
+        labelText: label, labelStyle: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 12),
         prefixIcon: const Icon(Icons.vpn_key_outlined, color: VynoraTheme.textSecondary, size: 18),
         suffixIcon: controller.text.isNotEmpty ? GestureDetector(onTap: () { controller.clear(); setState(() {}); }, child: const Icon(Icons.close, color: VynoraTheme.textSecondary, size: 16)) : null,
       ),
@@ -203,14 +159,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildLogoutButton(AppState appState) {
     return SizedBox(
-      width: double.infinity, height: 50,
+      width: double.infinity, height: 54,
       child: ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(backgroundColor: Colors.red.withOpacity(0.1), foregroundColor: Colors.redAccent, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), side: BorderSide(color: Colors.red.withOpacity(0.3))),
+        style: ElevatedButton.styleFrom(backgroundColor: Colors.red.withOpacity(0.1), foregroundColor: Colors.redAccent, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), side: BorderSide(color: Colors.red.withOpacity(0.3))),
         onPressed: () {
           appState.logout();
-          Navigator.pushReplacementNamed(context, '/');
+          Navigator.pop(context); // Kembali ke root (LoginScreen)
         },
-        icon: const Icon(Icons.logout, size: 18),
+        icon: const Icon(Icons.logout, size: 20),
         label: const Text("Log Out", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       ),
     );
