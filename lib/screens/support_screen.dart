@@ -39,7 +39,7 @@ class SupportScreen extends StatelessWidget {
                   subtitle: "Fast response, usually under 5 mins",
                   icon: Icons.telegram,
                   color: const Color(0xFF0088CC),
-                  onTap: () => _launchURL("https://t.me/username_kamu"),
+                  onTap: () => _launchURL("https://t.me/Jualiyan"),
                 ),
                 const SizedBox(height: 16),
                 
