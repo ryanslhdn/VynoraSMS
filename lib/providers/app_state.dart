@@ -9,14 +9,12 @@ import '../services/api_service.dart';
 import '../utils/constants.dart';
 
 class AppState extends ChangeNotifier {
-  // === AUTH STATE ===
   String username = '';
   String token = '';
   bool isLoggedIn = false;
   bool isAdmin = false;
 
-  // === UI STATE ===
-  String selectedServer = 'ZebraSMS'; // Default tab
+  String selectedServer = 'ZebraSMS';
   bool useCustomApi = false;
   String customZebraKey = '';
   String customMkKey = '';
@@ -27,7 +25,6 @@ class AppState extends ChangeNotifier {
   List<OtpLog> liveLogs = [];
   List<ActiveNumber> activeNumbers = [];
   
-  // === SERVER DROPDOWN DATA ===
   List<Map<String, dynamic>> platforms = [];
   String selectedPlatform = '';
   String selectedRange = '';
@@ -43,7 +40,6 @@ class AppState extends ChangeNotifier {
   bool isStexLoading = false;
   String stexError = '';
 
-  // === TIMERS ===
   Timer? _pollingTimer;
   Timer? _tickerTimer;
 
@@ -58,7 +54,6 @@ class AppState extends ChangeNotifier {
       bool needsUpdate = false;
       for (int i = 0; i < activeNumbers.length; i++) {
         final n = activeNumbers[i];
-        // Timer expired logic (only for standalone servers)
         if (n.status == 'pending' && n.timeLeft == Duration.zero && !['Lamix', 'Nexor'].contains(n.server)) {
           activeNumbers[i] = n.copyWith(status: 'expired');
           needsUpdate = true;
@@ -68,7 +63,6 @@ class AppState extends ChangeNotifier {
         _saveSession();
         notifyListeners();
       } else if (activeNumbers.any((n) => n.status == 'pending' && !['Lamix', 'Nexor'].contains(n.server))) {
-        // Only notify UI if there are pending standalone numbers to update timers
         notifyListeners();
       }
     });
@@ -77,13 +71,11 @@ class AppState extends ChangeNotifier {
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     
-    // Load Auth
     username = prefs.getString('username') ?? '';
     token = prefs.getString('token') ?? '';
     isAdmin = prefs.getBool('isAdmin') ?? false;
     isLoggedIn = token.isNotEmpty;
 
-    // Load Standalone Config
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
     customZebraKey = prefs.getString('customZebraKey') ?? '';
     customMkKey = prefs.getString('customMkKey') ?? '';
@@ -95,7 +87,6 @@ class AppState extends ChangeNotifier {
     selectedStexPlatform = prefs.getString('selectedStexPlatform') ?? '';
     selectedStexRange = prefs.getString('selectedStexRange') ?? '';
 
-    // Load Data
     final activeJson = prefs.getString('activeNumbers');
     if (activeJson != null) {
       try {
@@ -117,7 +108,7 @@ class AppState extends ChangeNotifier {
     if (isLoggedIn) {
       _fetchNotifications();
       startPolling();
-      fetchPlatforms(); // Load standalone if active
+      fetchPlatforms();
     }
   }
 
@@ -135,14 +126,10 @@ class AppState extends ChangeNotifier {
     await prefs.setString('selectedMkRange', selectedMkRange);
     await prefs.setString('selectedStexPlatform', selectedStexPlatform);
     await prefs.setString('selectedStexRange', selectedStexRange);
-    
     await prefs.setString('activeNumbers', jsonEncode(activeNumbers.map((e) => e.toJson()).toList()));
     await prefs.setString('liveLogs', jsonEncode(liveLogs.map((e) => e.toJson()).toList()));
   }
 
-  // ==========================================
-  // === AUTHENTICATION ===
-  // ==========================================
   Future<bool> login(String user) async {
     isLoading = true; notifyListeners();
     final res = await ApiService.login(user);
@@ -165,7 +152,6 @@ class AppState extends ChangeNotifier {
 
   void logout() async {
     final prefs = await SharedPreferences.getInstance();
-    // Keep API Keys, clear auth and active numbers
     final savedZebra = customZebraKey;
     final savedMk = customMkKey;
     final savedStex = customStexKey;
@@ -173,7 +159,6 @@ class AppState extends ChangeNotifier {
     
     await prefs.clear();
     
-    // Restore API settings
     useCustomApi = savedUseCustom;
     customZebraKey = savedZebra;
     customMkKey = savedMk;
@@ -195,12 +180,10 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // ==========================================
-  // === ADMIN ACTIONS ===
-  // ==========================================
-  Future<String?> adminSync(String type, String apiKey) async {
+  // PERBAIKAN: Menghapus parameter apiKey
+  Future<String?> adminSync(String type) async {
     if (!isAdmin) return 'Not admin';
-    return await ApiService.adminSync(type, apiKey);
+    return await ApiService.adminSync(type);
   }
 
   Future<bool> adminClear(String type) async {
@@ -213,9 +196,6 @@ class AppState extends ChangeNotifier {
     return await ApiService.sendBroadcast(msg);
   }
 
-  // ==========================================
-  // === SERVER & API CONFIG ===
-  // ==========================================
   String get activeApiKey {
     if (selectedServer == 'ZebraSMS') return (useCustomApi && customZebraKey.isNotEmpty) ? customZebraKey.trim() : AppConstants.defaultZebraApiKey;
     if (selectedServer == 'MKNetwork') return (useCustomApi && customMkKey.isNotEmpty) ? customMkKey.trim() : AppConstants.defaultMkApiKey;
@@ -293,15 +273,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ==========================================
-  // === GET NUMBER LOGIC ===
-  // ==========================================
   Future<void> requestNumber(String customRange) async {
     isLoading = true;
     notifyListeners();
 
     if (selectedServer == 'Lamix' || selectedServer == 'Nexor') {
-      // BACKEND FETCH
       final res = await ApiService.getBackendNumber(token, selectedServer.toLowerCase());
       if (res != null && res['number'] != null) {
         final newNum = ActiveNumber(
@@ -310,16 +286,13 @@ class AppState extends ChangeNotifier {
           number: res['number'],
           range: 'Auto Pool',
           status: 'pending',
-          expiresAt: DateTime.now().add(const Duration(days: 365)), // Long expiry for backend
+          expiresAt: DateTime.now().add(const Duration(days: 365)),
         );
         activeNumbers.insert(0, newNum);
         Clipboard.setData(ClipboardData(text: res['number']));
         startPolling();
-      } else {
-        // Error handling (e.g. pool empty)
       }
     } else {
-      // STANDALONE FETCH
       String rangeToUse = customRange.isNotEmpty ? customRange : 
                           (selectedServer == 'ZebraSMS' ? selectedRange : 
                           (selectedServer == 'MKNetwork' ? selectedMkRange : selectedStexRange.replaceAll('XXX', '')));
@@ -356,24 +329,17 @@ class AppState extends ChangeNotifier {
     isLoading = false; notifyListeners(); _saveSession();
   }
 
-  // ==========================================
-  // === UNIFIED POLLING SYSTEM ===
-  // ==========================================
   void startPolling() {
     if (!isLoggedIn && activeNumbers.isEmpty) return;
     
     _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
-      bool hasPending = false;
-
-      // 1. BACKEND POLLING (Lamix & Nexor)
       if (isLoggedIn) {
         final backendRes = await ApiService.checkBackendOtp(token);
         if (backendRes != null) {
           for (var r in backendRes) {
             final idx = activeNumbers.indexWhere((n) => n.number == r['number'] && n.status == 'pending');
             if (idx != -1) {
-              hasPending = true;
               if (r['status'] == 'success' && r['otp'] != null) {
                 final otp = r['otp'].toString();
                 activeNumbers[idx] = activeNumbers[idx].copyWith(status: 'success', otp: otp, fullSms: r['fullSms'] ?? '');
@@ -385,10 +351,8 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // 2. STANDALONE POLLING (Zebra)
       final zebraPending = activeNumbers.where((n) => n.server == 'ZebraSMS' && n.status == 'pending').toList();
       if (zebraPending.isNotEmpty) {
-        hasPending = true;
         final res = await ApiService.checkZebraUpdates(activeApiKey);
         if (res != null && res['data'] != null && res['data']['rows'] != null) {
           for (var row in res['data']['rows'] as List) {
@@ -403,10 +367,8 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // 3. STANDALONE POLLING (MK)
       final mkPending = activeNumbers.where((n) => n.server == 'MKNetwork' && n.status == 'pending' && n.requestId != null).toList();
       if (mkPending.isNotEmpty) {
-        hasPending = true;
         final ids = mkPending.map((e) => e.requestId!).toList();
         final res = await ApiService.checkMkStatus(activeApiKey, ids);
         if (res != null && res['data'] != null && res['data']['results'] != null) {
@@ -424,10 +386,8 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // 4. STANDALONE POLLING (Stex)
       final stexPending = activeNumbers.where((n) => n.server == 'StexSMS' && n.status == 'pending').toList();
       if (stexPending.isNotEmpty) {
-        hasPending = true;
         final res = await ApiService.checkStexOtp(activeApiKey);
         if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
           for (var o in res['data']['otps'] as List) {
@@ -445,11 +405,8 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // Cek apakah masih ada yang pending
       final anyPending = activeNumbers.any((n) => n.status == 'pending');
-      if (!anyPending) {
-        timer.cancel();
-      }
+      if (!anyPending) timer.cancel();
       
       notifyListeners();
       _saveSession();
@@ -463,12 +420,21 @@ class AppState extends ChangeNotifier {
     liveLogs.insert(0, OtpLog(number: number, pureOtp: otp, fullSms: fullMsg, server: server, time: DateTime.now().toString().substring(11, 19)));
   }
 
-  // ==========================================
-  // === UTILITIES ===
-  // ==========================================
-  void deleteActiveNumber(String id) {
-    activeNumbers.removeWhere((e) => e.id == id);
-    notifyListeners(); _saveSession();
+  void deleteActiveNumber(String id) async {
+    final index = activeNumbers.indexWhere((e) => e.id == id);
+    if (index == -1) return;
+
+    final num = activeNumbers[index].number;
+    final isBackend = ['Lamix', 'Nexor'].contains(activeNumbers[index].server);
+
+    activeNumbers.removeAt(index);
+    notifyListeners();
+
+    if (isBackend) {
+      await ApiService.deleteBackendNumber(token, num);
+    }
+    
+    _saveSession();
   }
 
   void clearActiveNumbers() {
