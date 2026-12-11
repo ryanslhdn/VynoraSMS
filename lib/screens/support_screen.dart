@@ -15,52 +15,44 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: VynoraTheme.bgDark,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Color(0xFF130A26), Color(0xFF0A0518), Color(0xFF05020D)],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                const SizedBox(height: 20),
-                const Text("Help & Support", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                const Text("Hubungi kami jika mengalami kendala", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
-                const SizedBox(height: 40),
+      backgroundColor: Colors.transparent, // Transparan
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
+              const Text("Help & Support", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text("Hubungi kami jika mengalami kendala", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
+              const SizedBox(height: 40),
 
-                _buildSupportCard(
-                  title: "Telegram",
-                  subtitle: "Fast response, usually under 5 mins",
-                  icon: Icons.telegram,
-                  color: const Color(0xFF0088CC),
-                  onTap: () => _launchURL("https://t.me/Jualiyan"),
-                ),
-                const SizedBox(height: 16),
-                
-                _buildSupportCard(
-                  title: "WhatsApp",
-                  subtitle: "Available 09:00 - 17:00 WIB",
-                  icon: Icons.wechat,
-                  color: const Color(0xFF25D366),
-                  onTap: () => _launchURL("https://wa.me/628123456789"),
-                ),
-                const SizedBox(height: 16),
+              _buildSupportCard(
+                title: "Telegram",
+                subtitle: "Fast response, usually under 5 mins",
+                icon: Icons.telegram,
+                color: const Color(0xFF0088CC),
+                onTap: () => _launchURL("https://t.me/Jualiyan"),
+              ),
+              const SizedBox(height: 16),
+              
+              _buildSupportCard(
+                title: "WhatsApp",
+                subtitle: "Available 09:00 - 17:00 WIB",
+                icon: Icons.wechat,
+                color: const Color(0xFF25D366),
+                onTap: () => _launchURL("https://wa.me/6281234567890"),
+              ),
+              const SizedBox(height: 16),
 
-                _buildSupportCard(
-                  title: "Email",
-                  subtitle: "support@vynora.com",
-                  icon: Icons.email,
-                  color: const Color(0xFFEA4335),
-                  onTap: () => _launchURL("mailto:-"),
-                ),
-              ],
-            ),
+              _buildSupportCard(
+                title: "Email",
+                subtitle: "vynorasms@gmail.com",
+                icon: Icons.email,
+                color: const Color(0xFFEA4335),
+                onTap: () => _launchURL("mailto:vynorasms@gmail.com"),
+              ),
+            ],
           ),
         ),
       ),
@@ -73,7 +65,7 @@ class SupportScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: VynoraTheme.bgCard,
+          color: VynoraTheme.bgCard.withOpacity(0.8),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: color.withOpacity(0.3)),
           boxShadow: [BoxShadow(color: color.withOpacity(0.1), blurRadius: 15, offset: const Offset(0, 5))],
