@@ -3,9 +3,7 @@ import 'package:http/http.dart' as http;
 import '../utils/constants.dart';
 
 class ApiService {
-  // ==========================================
-  // === BACKEND VERCEL APIs (Lamix & Nexor) ===
-  // ==========================================
+  // === BACKEND VERCEL ===
   static Future<Map<String, dynamic>?> login(String username) async {
     try {
       final res = await http.post(Uri.parse('${AppConstants.backendUrl}/login'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'username': username}));
@@ -18,14 +16,24 @@ class ApiService {
     try {
       final res = await http.post(Uri.parse('${AppConstants.backendUrl}/get-number'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'token': token, 'server': server}));
       if (res.statusCode == 200) return jsonDecode(res.body);
-      return {'error': 'No numbers available'};
-    } catch (e) { return {'error': e.toString()}; }
+      if (res.statusCode == 429) return {'error': 'Limit reached. Max 5 active numbers.'};
+      if (res.statusCode == 404) return {'error': 'No numbers available in pool.'};
+      return {'error': 'Failed to get number'};
+    } catch (e) { return {'error': 'Connection error'}; }
   }
 
   static Future<List<dynamic>?> checkBackendOtp(String token) async {
     try {
       final res = await http.post(Uri.parse('${AppConstants.backendUrl}/check-otp'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'token': token}));
       if (res.statusCode == 200) return jsonDecode(res.body)['results'];
+    } catch (e) { return null; }
+    return null;
+  }
+
+  static Future<List<dynamic>?> getActiveBackendNumbers(String token) async {
+    try {
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/active-numbers'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'token': token}));
+      if (res.statusCode == 200) return jsonDecode(res.body)['activeNumbers'];
     } catch (e) { return null; }
     return null;
   }
@@ -45,15 +53,13 @@ class ApiService {
     return null;
   }
 
-  // ==========================================
-  // === ADMIN APIs ===
-  // ==========================================
+  // === ADMIN ===
   static Future<List<dynamic>?> getUsers() async {
     try {
       final res = await http.get(Uri.parse('${AppConstants.backendUrl}/admin/users?adminSecret=${AppConstants.adminSecret}'));
       if (res.statusCode == 200) return jsonDecode(res.body)['users'];
-      return [];
     } catch (e) { return null; }
+    return null;
   }
 
   static Future<bool> sendBroadcast(String message) async {
@@ -63,14 +69,9 @@ class ApiService {
     } catch (e) { return false; }
   }
 
-  // PERBAIKAN: Menghapus parameter apiKey
   static Future<String?> adminSync(String type) async {
     try {
-      final res = await http.post(
-        Uri.parse('${AppConstants.backendUrl}/admin/sync'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}),
-      );
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/admin/sync'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}));
       if (res.statusCode == 200) return jsonDecode(res.body)['message'];
     } catch (e) { return null; }
     return null;
@@ -83,9 +84,7 @@ class ApiService {
     } catch (e) { return false; }
   }
 
-  // ==========================================
-  // === STANDALONE APIs (Zebra, MK, Stex) ===
-  // ==========================================
+  // === STANDALONE ===
   static Future<Map<String, dynamic>?> getZebraLiveAccess(String apiKey) async {
     try {
       final res = await http.get(Uri.parse('https://api.zebrasms.com/api/v1/publicapi/liveaccess'), headers: {'MAuth': apiKey});
