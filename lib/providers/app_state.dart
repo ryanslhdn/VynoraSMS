@@ -114,8 +114,6 @@ class AppState extends ChangeNotifier {
       await syncBackendNumbers();
       fetchNotifications();
       startPolling();
-      
-      // PERBAIKAN: Tarik data Zebra (dan server standalone lain) saat aplikasi pertama dibuka
       fetchPlatforms();
     }
   }
@@ -182,7 +180,7 @@ class AppState extends ChangeNotifier {
       await syncBackendNumbers();
       fetchNotifications();
       startPolling();
-      fetchPlatforms(); // Tarik data setelah login sukses
+      fetchPlatforms();
       return true;
     }
     notifyListeners();
@@ -242,8 +240,9 @@ class AppState extends ChangeNotifier {
     return await ApiService.adminSync(type);
   }
 
-  Future<bool> adminClear(String type) async {
-    if (!isAdmin) return false;
+  // PERBAIKAN: Tipe data harus String? bukan bool
+  Future<String?> adminClear(String type) async {
+    if (!isAdmin) return 'Not admin';
     return await ApiService.adminClear(type);
   }
 
