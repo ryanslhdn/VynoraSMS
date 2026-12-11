@@ -110,6 +110,29 @@ class ApiService {
     } catch (e) { return null; }
   }
 
+  // === NEXOR ===
+  static Future<Map<String, dynamic>?> getNexorNumbers(String apiKey) async {
+    try {
+      final uri = Uri.parse('${AppConstants.nexorBaseUrl}/api/sms/numbers').replace(queryParameters: {'client_key': apiKey.trim()});
+      final res = await http.get(uri, headers: {'Accept': 'application/json'});
+      return jsonDecode(res.body);
+    } catch (e) { return null; }
+  }
+
+  static Future<Map<String, dynamic>?> getNexorMessage(String apiKey, String number) async {
+    try {
+      final uri = Uri.parse('${AppConstants.nexorBaseUrl}/api/sms/message').replace(queryParameters: {
+        'client_key': apiKey.trim(),
+        'number': number.replaceAll('+', '')
+      });
+      final res = await http.get(uri, headers: {'Accept': 'application/json'});
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body);
+      }
+      return null; // 404, 403, etc. means no message
+    } catch (e) { return null; }
+  }
+
   // === LAMIX ===
   static Future<Map<String, dynamic>?> getLamixMessages(String token, {int limit = 50}) async {
     try {
