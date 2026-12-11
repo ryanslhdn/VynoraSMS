@@ -114,7 +114,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.3))),
             child: Stack(
               children: [
-                const Icon(Icons.notifications, color: Color(0xFF60A5FA), size: 20),
+                const Icon(Icons.notifications_rounded, color: Color(0xFF60A5FA), size: 20),
                 if (appState.notifications.isNotEmpty)
                   Positioned(
                     right: 0, top: 0,
@@ -136,7 +136,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: Colors.red.withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.red.withOpacity(0.3))),
-              child: const Icon(Icons.admin_panel_settings, color: Colors.redAccent, size: 20),
+              child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.redAccent, size: 20),
             ),
           ),
         GestureDetector(
@@ -152,46 +152,118 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // ==========================================
+  // UI NOTIFIKASI BARU (SUPER ELEGAN)
+  // ==========================================
   void _showNotifications(AppState appState) {
     appState.fetchNotifications(); 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(color: Color(0xFF130A26), borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        height: MediaQuery.of(context).size.height * 0.6, // Ketinggian pas
+        decoration: const BoxDecoration(
+          color: Color(0xFF130A26), 
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 20, spreadRadius: 5)],
+        ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Row(children: [Icon(Icons.campaign, color: Color(0xFF60A5FA)), SizedBox(width: 8), Text("Notifications", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))]),
-                if (appState.notifications.isNotEmpty)
-                  GestureDetector(
-                    onTap: () {
-                      appState.clearNotifications();
-                      Navigator.pop(ctx);
-                    },
-                    child: const Text("Clear All", style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold)),
-                  )
-              ],
+            // Drag Handle
+            Container(margin: const EdgeInsets.only(top: 12), width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+            
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), shape: BoxShape.circle),
+                        child: const Icon(Icons.campaign_rounded, color: Color(0xFF60A5FA), size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      const Text("Notifications", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  if (appState.notifications.isNotEmpty)
+                    GestureDetector(
+                      onTap: () {
+                        appState.clearNotifications();
+                        Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                        child: const Text("Clear All", style: TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                    )
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            if (appState.notifications.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: Text("No notifications yet", style: TextStyle(color: VynoraTheme.textMuted))),
-              )
-            else
-              ...appState.notifications.map((n) => Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
-                child: Text(n, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-              )),
-            const SizedBox(height: 20),
+            
+            const Divider(color: Colors.white12, height: 1),
+            
+            // Content
+            Expanded(
+              child: appState.notifications.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.notifications_off_outlined, size: 60, color: Colors.white.withOpacity(0.1)),
+                        const SizedBox(height: 16),
+                        const Text("No notifications yet", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 14)),
+                        const SizedBox(height: 4),
+                        const Text("You're all caught up!", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11)),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: appState.notifications.length,
+                    itemBuilder: (context, index) {
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.03),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white.withOpacity(0.05)),
+                          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(colors: [VynoraTheme.primary.withOpacity(0.5), VynoraTheme.primaryDark.withOpacity(0.5)]),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.message_rounded, color: Colors.white, size: 18),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text("Admin Broadcast", style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 4),
+                                  Text(appState.notifications[index], style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+            ),
           ],
         ),
       ),
