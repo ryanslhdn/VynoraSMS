@@ -12,8 +12,6 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen> {
   final _msgCtrl = TextEditingController();
-  final _lamixKeyCtrl = TextEditingController();
-  final _nexorKeyCtrl = TextEditingController();
   bool _loading = false;
 
   void _sendBroadcast() async {
@@ -29,19 +27,15 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+  // PERBAIKAN: Tidak butuh parameter API Key lagi
   void _syncNumbers(String type) async {
-    final key = type == 'lamix' ? _lamixKeyCtrl.text.trim() : _nexorKeyCtrl.text.trim();
-    if (key.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please enter API Key first"), backgroundColor: Colors.orange));
-      return;
-    }
     setState(() => _loading = true);
-    final msg = await context.read<AppState>().adminSync(type, key);
+    final msg = await context.read<AppState>().adminSync(type);
     setState(() => _loading = false);
     if (msg != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: VynoraTheme.success));
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Sync failed. Check API Key."), backgroundColor: Colors.redAccent));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Sync failed. Check Vercel Logs."), backgroundColor: Colors.redAccent));
     }
   }
 
@@ -105,15 +99,16 @@ class _AdminScreenState extends State<AdminScreen> {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          _buildPoolCard("Lamix SMS Pool", Icons.terminal, const Color(0xFF00BCD4), _lamixKeyCtrl, 'lamix'),
+          _buildPoolCard("Lamix SMS Pool", Icons.terminal, const Color(0xFF00BCD4), 'lamix'),
           const SizedBox(height: 16),
-          _buildPoolCard("Nexor SMS Pool", Icons.api, const Color(0xFFF59E0B), _nexorKeyCtrl, 'nexor'),
+          _buildPoolCard("Nexor SMS Pool", Icons.api, const Color(0xFFF59E0B), 'nexor'),
         ],
       ),
     );
   }
 
-  Widget _buildPoolCard(String title, IconData icon, Color color, TextEditingController ctrl, String type) {
+  // PERBAIKAN: Menghapus TextField untuk API Key
+  Widget _buildPoolCard(String title, IconData icon, Color color, String type) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withOpacity(0.3))),
@@ -125,16 +120,10 @@ class _AdminScreenState extends State<AdminScreen> {
             const SizedBox(width: 12),
             Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
           ]),
-          const SizedBox(height: 20),
-          TextField(
-            controller: ctrl,
-            style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              hintText: "Enter Admin API Key for $type",
-              hintStyle: const TextStyle(color: VynoraTheme.textMuted),
-              prefixIcon: const Icon(Icons.vpn_key, color: VynoraTheme.textSecondary, size: 20),
-              filled: true, fillColor: Colors.black26,
-            ),
+          const SizedBox(height: 12),
+          const Text(
+            "Data ditarik langsung dari server Vercel menggunakan Environment Variables yang sudah Anda atur.",
+            style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11),
           ),
           const SizedBox(height: 16),
           Row(
