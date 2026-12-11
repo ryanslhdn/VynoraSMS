@@ -6,6 +6,7 @@ import 'profile_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -22,59 +23,159 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B061A), // Warna dasar gelap
+      backgroundColor: VynoraTheme.bgDark,
       body: Stack(
         children: [
-          // === LAMPU NEON UNGU (GLOWING ORBS) ===
           Positioned(
-            top: -100, left: -100,
-            child: Container(
-              width: 300, height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.15), blurRadius: 150, spreadRadius: 50)],
-              ),
-            ),
+            top: -120,
+            left: -100,
+            child: _glowOrb(300, VynoraTheme.primary, 0.13),
           ),
           Positioned(
-            bottom: -50, right: -100,
-            child: Container(
-              width: 250, height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: VynoraTheme.primaryDark.withOpacity(0.1), blurRadius: 150, spreadRadius: 50)],
-              ),
-            ),
+            bottom: 80,
+            right: -130,
+            child: _glowOrb(280, VynoraTheme.primaryDark, 0.12),
           ),
-          
-          // === KONTEN HALAMAN ===
           IndexedStack(
             index: _currentIndex,
             children: _screens,
           ),
         ],
       ),
-      bottomNavigationBar: Container(
+      bottomNavigationBar: _buildBottomNavigation(),
+    );
+  }
+
+  Widget _glowOrb(double size, Color color, double opacity) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
         decoration: BoxDecoration(
-          color: const Color(0xFF130A26).withOpacity(0.95),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 20, offset: const Offset(0, -5))],
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(opacity),
+              blurRadius: 120,
+              spreadRadius: 45,
+            ),
+          ],
         ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
-            backgroundColor: Colors.transparent,
-            selectedItemColor: VynoraTheme.primaryLight,
-            unselectedItemColor: VynoraTheme.textMuted,
-            showUnselectedLabels: true,
-            type: BottomNavigationBarType.fixed,
-            elevation: 0,
-            items: const [
-              BottomNavigationBarItem(icon: Icon(Icons.home_rounded, size: 28), label: "Home"),
-              BottomNavigationBarItem(icon: Icon(Icons.support_agent_rounded, size: 28), label: "Support"),
-              BottomNavigationBarItem(icon: Icon(Icons.person_rounded, size: 28), label: "Profile"),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigation() {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF100B22).withOpacity(0.98),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(30),
+        ),
+        border: Border(
+          top: BorderSide(
+            color: VynoraTheme.primary.withOpacity(0.22),
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.35),
+            blurRadius: 25,
+            offset: const Offset(0, -8),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 76,
+          child: Row(
+            children: [
+              _navItem(
+                index: 0,
+                icon: Icons.home_rounded,
+                label: 'Home',
+              ),
+              _navItem(
+                index: 1,
+                icon: Icons.headset_mic_rounded,
+                label: 'Support',
+              ),
+              _navItem(
+                index: 2,
+                icon: Icons.person_rounded,
+                label: 'Profile',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _navItem({
+    required int index,
+    required IconData icon,
+    required String label,
+  }) {
+    final isSelected = _currentIndex == index;
+
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (_currentIndex != index) {
+            setState(() => _currentIndex = index);
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: isSelected ? 1.12 : 1,
+                duration: const Duration(milliseconds: 200),
+                child: Icon(
+                  icon,
+                  size: 27,
+                  color: isSelected
+                      ? VynoraTheme.primaryLight
+                      : const Color(0xFF9290B2),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight:
+                      isSelected ? FontWeight.bold : FontWeight.w500,
+                  color: isSelected
+                      ? VynoraTheme.primaryLight
+                      : const Color(0xFF9290B2),
+                ),
+              ),
+              const SizedBox(height: 5),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: isSelected ? 42 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: VynoraTheme.primaryLight,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: VynoraTheme.primary.withOpacity(0.6),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
+                ),
+              ),
             ],
           ),
         ),
