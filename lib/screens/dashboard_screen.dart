@@ -57,7 +57,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _buildServerSelector(appState),
                     const SizedBox(height: 20),
                     
-                    // ===== ZEBRA / MK / STEX (STANDALONE) =====
                     if (['ZebraSMS', 'MKNetwork', 'StexSMS'].contains(appState.selectedServer)) ...[
                       if (appState.selectedServer == 'ZebraSMS') _buildZebraSenderField(appState),
                       if (appState.selectedServer == 'ZebraSMS') const SizedBox(height: 12),
@@ -69,7 +68,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       const SizedBox(height: 20),
                       _buildActiveNumbersList(appState),
                     ] 
-                    // ===== LAMIX / NEXOR (BACKEND) =====
                     else ...[
                       _buildBackendPanel(appState),
                       const SizedBox(height: 20),
@@ -332,6 +330,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildStandaloneRangeInput(AppState appState) {
+    // PERBAIKAN: Cek loadingServer, bukan isLoading
+    final isCurrentLoading = appState.loadingServer == appState.selectedServer;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.06))),
@@ -356,7 +357,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           SizedBox(
             width: double.infinity, height: 48,
             child: ElevatedButton(
-              onPressed: appState.isLoading ? null : () async {
+              onPressed: isCurrentLoading ? null : () async {
                 final err = await appState.requestNumber(_rangeController.text.trim());
                 if (err != null && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
@@ -364,9 +365,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
               style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
               child: Ink(
-                decoration: BoxDecoration(gradient: appState.isLoading ? null : VynoraTheme.primaryGradient, color: appState.isLoading ? Colors.white10 : null, borderRadius: BorderRadius.circular(12), boxShadow: appState.isLoading ? null : [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]),
+                decoration: BoxDecoration(gradient: isCurrentLoading ? null : VynoraTheme.primaryGradient, color: isCurrentLoading ? Colors.white10 : null, borderRadius: BorderRadius.circular(12), boxShadow: isCurrentLoading ? null : [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]),
                 child: Center(
-                  child: appState.isLoading
+                  child: isCurrentLoading
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                       : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.bolt, color: Colors.white, size: 20), SizedBox(width: 6), Text("GET NUMBER", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))]),
                 ),
@@ -379,6 +380,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildBackendPanel(AppState appState) {
+    // PERBAIKAN: Cek loadingServer, bukan isLoading
+    final isCurrentLoading = appState.loadingServer == appState.selectedServer;
     final isLamix = appState.selectedServer == 'Lamix';
     final color = isLamix ? const Color(0xFF00BCD4) : const Color(0xFFF59E0B);
     final icon = isLamix ? Icons.terminal : Icons.api;
@@ -413,7 +416,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           SizedBox(
             width: double.infinity, height: 48,
             child: ElevatedButton(
-              onPressed: appState.isLoading ? null : () async {
+              onPressed: isCurrentLoading ? null : () async {
                 final err = await appState.requestNumber('');
                 if (err != null && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
@@ -422,12 +425,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
               child: Ink(
                 decoration: BoxDecoration(
-                  gradient: appState.isLoading ? null : LinearGradient(colors: [color, color.withOpacity(0.7)]),
-                  color: appState.isLoading ? Colors.white10 : null,
+                  gradient: isCurrentLoading ? null : LinearGradient(colors: [color, color.withOpacity(0.7)]),
+                  color: isCurrentLoading ? Colors.white10 : null,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
-                  child: appState.isLoading
+                  child: isCurrentLoading
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.bolt, color: Colors.white, size: 20), SizedBox(width: 8), Text("GET NUMBER", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1))]),
                 ),
