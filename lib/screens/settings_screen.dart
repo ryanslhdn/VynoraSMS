@@ -51,6 +51,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmall = screenWidth < 360;
     final horizontalPad = isSmall ? 12.0 : 20.0;
@@ -91,6 +92,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _buildApiCard(cardPadding, isSmall),
+                          const SizedBox(height: 16),
+                          _buildBehaviorCard(cardPadding, appState), // FITUR BARU
                           const SizedBox(height: 16),
                           _buildLamixCard(cardPadding, isSmall),
                           const SizedBox(height: 16),
@@ -142,6 +145,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 16),
             SizedBox(width: double.infinity, height: 48, child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: VynoraTheme.primary.withOpacity(0.15), foregroundColor: VynoraTheme.primaryLight, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), side: BorderSide(color: VynoraTheme.primary.withOpacity(0.3), width: 1)), onPressed: _saveNow, icon: const Icon(Icons.save, size: 16), label: const Text("Save All Keys", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)))),
           ],
+        ],
+      ),
+    );
+  }
+
+  // FITUR BARU: Behavior Card untuk Auto-Delete
+  Widget _buildBehaviorCard(double padding, AppState appState) {
+    return Container(
+      padding: EdgeInsets.all(padding),
+      decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: VynoraTheme.border, width: 1)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.tune, color: VynoraTheme.textPrimary, size: 20),
+              SizedBox(width: 8),
+              Text("App Behavior", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Auto-Delete Used Numbers", style: TextStyle(color: VynoraTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+                    SizedBox(height: 2),
+                    Text("Remove Lamix/Nexor numbers from pool after they receive an OTP", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11)),
+                  ],
+                ),
+              ),
+              Switch(
+                value: appState.autoDeleteUsed,
+                activeColor: Colors.white,
+                activeTrackColor: VynoraTheme.success,
+                onChanged: (val) => appState.setAutoDeleteUsed(val),
+              ),
+            ],
+          ),
         ],
       ),
     );
