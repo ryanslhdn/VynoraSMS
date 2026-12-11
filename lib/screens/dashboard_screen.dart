@@ -25,7 +25,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final hp = MediaQuery.of(context).size.width < 360 ? 12.0 : 20.0;
+    final width = MediaQuery.of(context).size.width;
+    final hp = width < 360 ? 14.0 : 18.0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -49,12 +50,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (appState.selectedServer == 'StexSMS') _buildStexRangeField(appState),
                 const SizedBox(height: 16),
                 _buildStandaloneRangeInput(appState),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 _buildActiveNumbersList(appState),
               ] 
               else ...[
                 _buildBackendPanel(appState),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 _buildActiveNumbersList(appState),
               ],
               
@@ -68,93 +69,178 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // === 1. HEADER DARI AI LAIN ===
   Widget _buildHeader(BuildContext context, AppState appState) {
     return Row(
       children: [
-        // Logo V dengan sudut membulat (Squircle) persis gambar
         Container(
-          width: 52, height: 52,
+          width: 62,
+          height: 62,
           decoration: BoxDecoration(
             gradient: VynoraTheme.primaryGradient,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))],
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: [
+              BoxShadow(
+                color: VynoraTheme.primary.withOpacity(0.35),
+                blurRadius: 18,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-          child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -1))),
+          child: const Center(
+            child: Text(
+              'V',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 34,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 13),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Text("Hi, ${appState.username}", style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.verified, color: Colors.blueAccent, size: 18), // Centang biru
+                  Flexible(
+                    child: Text(
+                      'Hi, ${appState.username}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  const Icon(
+                    Icons.verified,
+                    color: Color(0xFF3B82F6),
+                    size: 17,
+                  ),
                 ],
               ),
-              const SizedBox(height: 2),
-              const Text("Vynora SMS Collection Hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11)),
+              const SizedBox(height: 5),
+              const Text(
+                'Vynora SMS Collection Hub',
+                maxLines: 2,
+                style: TextStyle(
+                  color: Color(0xFFA5A2C4),
+                  fontSize: 11,
+                  height: 1.3,
+                ),
+              ),
             ],
           ),
         ),
-        
-        // Ikon Lonceng
-        GestureDetector(
+        const SizedBox(width: 8),
+        _headerAction(
+          icon: Icons.notifications_rounded,
+          badge: appState.notifications.isNotEmpty
+              ? appState.notifications.length.toString()
+              : null,
           onTap: () => _showNotifications(appState),
-          child: Container(
-            margin: const EdgeInsets.only(right: 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withOpacity(0.1))),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications, color: Colors.white, size: 22),
-                if (appState.notifications.isNotEmpty)
-                  Positioned(
-                    top: -4, right: -4,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
-                      child: Text("${appState.notifications.length}", style: const TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
         ),
-
-        // Ikon Settings
-        GestureDetector(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withOpacity(0.1))),
-            child: const Icon(Icons.settings, color: Colors.white, size: 22),
+        const SizedBox(width: 8),
+        // TOMBOL ADMIN (Kembali ditambahkan agar tidak hilang)
+        if (appState.isAdmin) ...[
+          _headerAction(
+            icon: Icons.admin_panel_settings_rounded,
+            color: Colors.redAccent,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
           ),
+          const SizedBox(width: 8),
+        ],
+        _headerAction(
+          icon: Icons.settings_rounded,
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SettingsScreen(),
+              ),
+            );
+          },
         ),
       ],
     );
   }
 
+  Widget _headerAction({
+    required IconData icon,
+    required VoidCallback onTap,
+    String? badge,
+    Color? color,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 45,
+        height: 45,
+        decoration: BoxDecoration(
+          color: const Color(0xFF17132D),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(
+            color: color != null ? color.withOpacity(0.3) : VynoraTheme.primary.withOpacity(0.22),
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Icon(icon, color: color ?? Colors.white, size: 22),
+            if (badge != null)
+              Positioned(
+                top: -5,
+                right: -5,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEF334E),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    badge,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // === 2. SERVER SELECTOR DARI AI LAIN ===
   Widget _buildServerSelector(AppState appState) {
     return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(0.08))),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: const Color(0xFF151128),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.09),
+        ),
+      ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         child: Row(
           children: [
-            _buildPill("Zebra", Icons.cloud_outlined, appState.selectedServer == 'ZebraSMS', () => appState.switchServer('ZebraSMS')),
-            const SizedBox(width: 6),
-            _buildPill("MK", Icons.dns_outlined, appState.selectedServer == 'MKNetwork', () => appState.switchServer('MKNetwork')),
-            const SizedBox(width: 6),
-            _buildPill("Stex", Icons.security, appState.selectedServer == 'StexSMS', () => appState.switchServer('StexSMS')),
-            const SizedBox(width: 6),
-            _buildPill("Lamix", Icons.terminal, appState.selectedServer == 'Lamix', () => appState.switchServer('Lamix')),
-            const SizedBox(width: 6),
-            _buildPill("Nexor", Icons.api, appState.selectedServer == 'Nexor', () => appState.switchServer('Nexor')),
+            _buildPill('Zebra', Icons.cloud_outlined, appState.selectedServer == 'ZebraSMS', () => appState.switchServer('ZebraSMS')),
+            _buildPill('MK', Icons.dns_outlined, appState.selectedServer == 'MKNetwork', () => appState.switchServer('MKNetwork')),
+            _buildPill('Stex', Icons.security_rounded, appState.selectedServer == 'StexSMS', () => appState.switchServer('StexSMS')),
+            _buildPill('Lamix', Icons.terminal_rounded, appState.selectedServer == 'Lamix', () => appState.switchServer('Lamix')),
+            _buildPill('Nexor', Icons.hub_rounded, appState.selectedServer == 'Nexor', () => appState.switchServer('Nexor')),
           ],
         ),
       ),
@@ -167,18 +253,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+        curve: Curves.easeInOut,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
         decoration: BoxDecoration(
           gradient: isActive ? VynoraTheme.primaryGradient : null,
           color: isActive ? null : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: isActive ? [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 10)] : null,
+          borderRadius: BorderRadius.circular(17),
+          boxShadow: isActive ? [BoxShadow(color: VynoraTheme.primary.withOpacity(0.35), blurRadius: 12)] : null,
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: isActive ? Colors.white : VynoraTheme.textSecondary),
-            const SizedBox(width: 8),
+            Icon(icon, size: 17, color: isActive ? Colors.white : VynoraTheme.textSecondary),
+            const SizedBox(width: 7),
             Text(label, style: TextStyle(color: isActive ? Colors.white : VynoraTheme.textSecondary, fontSize: 13, fontWeight: isActive ? FontWeight.bold : FontWeight.w600)),
           ],
         ),
@@ -186,6 +274,117 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // === 3. BACKEND PANEL DARI AI LAIN ===
+  Widget _buildBackendPanel(AppState appState) {
+    final isCurrentLoading = appState.loadingServer == appState.selectedServer;
+    final isLamix = appState.selectedServer == 'Lamix';
+    final color = isLamix ? const Color(0xFF00BCD4) : const Color(0xFF8B5CF6);
+    final icon = isLamix ? Icons.terminal : Icons.hub_rounded;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF21124A), Color(0xFF130D2A), Color(0xFF100B27)],
+        ),
+        borderRadius: BorderRadius.circular(27),
+        border: Border.all(color: VynoraTheme.primary.withOpacity(0.55), width: 1.3),
+        boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.17), blurRadius: 25, offset: const Offset(0, 8))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 62, height: 62,
+                decoration: BoxDecoration(
+                  gradient: VynoraTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 15)],
+                ),
+                child: Icon(icon, color: Colors.white, size: 29),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${appState.selectedServer} Server', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 5),
+                    const Text('Automatic random pool from backend', style: TextStyle(color: Color(0xFFA5A2C4), fontSize: 12, height: 1.4)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, size: 7, color: Color(0xFF10B981)),
+                    SizedBox(width: 6),
+                    Text('Online', style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 25),
+          SizedBox(
+            height: 66,
+            child: ElevatedButton(
+              onPressed: isCurrentLoading ? null : () async {
+                final err = await appState.requestNumber('');
+                if (err != null && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                padding: EdgeInsets.zero,
+                backgroundColor: Colors.transparent,
+                disabledBackgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              ),
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: isCurrentLoading ? null : const LinearGradient(colors: [Color(0xFF9B4DFF), Color(0xFF762BFF), Color(0xFF5014E8)]),
+                  color: isCurrentLoading ? Colors.white10 : null,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: isCurrentLoading ? null : [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 18, offset: const Offset(0, 6))],
+                ),
+                child: Center(
+                  child: isCurrentLoading
+                      ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 3)
+                      : const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.bolt_rounded, color: Colors.white, size: 27),
+                            SizedBox(width: 10),
+                            Text('GET NUMBER', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                            SizedBox(width: 12),
+                            Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 17),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // SISA FUNGSI (Zebra, MK, Stex, Active Numbers, Live Logs) SAMA SEPERTI SEBELUMNYA
+  // ==========================================
   Widget _buildZebraSenderField(AppState appState) => _buildPickerField(
         label: "SENDER ID",
         hintText: appState.platforms.isEmpty ? "Loading..." : "Tap to select",
@@ -361,108 +560,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildBackendPanel(AppState appState) {
-    final isCurrentLoading = appState.loadingServer == appState.selectedServer;
-    final isLamix = appState.selectedServer == 'Lamix';
-    final color = isLamix ? const Color(0xFF00BCD4) : const Color(0xFF8B5CF6);
-    final icon = isLamix ? Icons.terminal : Icons.api;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        // Efek gradien menyala persis seperti di gambar
-        gradient: LinearGradient(
-          begin: Alignment.topLeft, 
-          end: Alignment.bottomRight, 
-          colors: [
-            const Color(0xFF2D1B69).withOpacity(0.8), // Warna ungu gelap
-            const Color(0xFF130A26).withOpacity(0.9),
-          ]
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: VynoraTheme.primary.withOpacity(0.3), width: 1.5),
-        boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.15), blurRadius: 25, offset: const Offset(0, 10))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12), 
-                decoration: BoxDecoration(
-                  gradient: VynoraTheme.primaryGradient, 
-                  borderRadius: BorderRadius.circular(16), 
-                  boxShadow: [BoxShadow(color: color.withOpacity(0.4), blurRadius: 10)]
-                ), 
-                child: Icon(icon, color: Colors.white, size: 26)
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text("${appState.selectedServer} Server", style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    const Text("Automatic random pool\nfrom backend", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12, height: 1.3)),
-                  ],
-                ),
-              ),
-              // Tombol Online
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.1), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3))),
-                child: Row(
-                  children: [
-                    Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
-                    const SizedBox(width: 6),
-                    const Text("Online", style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity, height: 58,
-            child: ElevatedButton(
-              onPressed: isCurrentLoading ? null : () async {
-                final err = await appState.requestNumber('');
-                if (err != null && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
-                }
-              },
-              style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
-              child: Ink(
-                decoration: BoxDecoration(
-                  gradient: isCurrentLoading ? null : VynoraTheme.primaryGradient,
-                  color: isCurrentLoading ? Colors.white10 : null,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: isCurrentLoading ? null : [BoxShadow(color: VynoraTheme.primary.withOpacity(0.5), blurRadius: 20, offset: const Offset(0, 8))],
-                ),
-                child: Center(
-                  child: isCurrentLoading
-                      ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center, 
-                          children: const [
-                            Icon(Icons.bolt, color: Colors.white, size: 24), 
-                            SizedBox(width: 8), 
-                            Text("GET NUMBER", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                            Spacer(),
-                            Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 18),
-                            SizedBox(width: 20),
-                          ]
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildActiveNumbersList(AppState appState) {
     final filtered = appState.activeNumbers.where((n) => n.server == appState.selectedServer).toList();
     if (filtered.isEmpty) return const SizedBox();
@@ -503,7 +600,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // === DESAIN KARTU OTP 100% PERSIS GAMBAR ===
   Widget _buildNumberCard(AppState appState, ActiveNumber n) {
     final hasOtp = n.otp.isNotEmpty;
     final isPending = n.status == 'pending' && !n.isExpired;
@@ -533,19 +629,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        // Gradien background
         gradient: LinearGradient(
           begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: [glowColor.withOpacity(0.08), const Color(0xFF130A26).withOpacity(0.9)],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: glowColor.withOpacity(0.5), width: 1.5), // Border menyala
+        border: Border.all(color: glowColor.withOpacity(0.5), width: 1.5),
         boxShadow: [BoxShadow(color: glowColor.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // BARIS 1: Status & Tombol Close
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -568,8 +662,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          
-          // BARIS 2: Label & Nomor
           const Text("Your Number", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
           const SizedBox(height: 6),
           Row(
@@ -579,12 +671,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ]
           ),
           const SizedBox(height: 16),
-          
-          // Garis Pemisah Tipis
           Divider(color: Colors.white.withOpacity(0.1), height: 1),
           const SizedBox(height: 16),
-          
-          // BARIS 3: Label & Kotak OTP
           const Text("Verification Code", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
           
@@ -612,7 +700,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           else
             const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 14, fontStyle: FontStyle.italic))),
 
-          // BARIS 4: Full SMS
           if (hasOtp && n.fullSms.isNotEmpty) ...[
             const SizedBox(height: 16),
             Container(
@@ -705,25 +792,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // === DESAIN IKON COPY PERSIS GAMBAR (Kotak Tumpul) ===
-  Widget _buildCopyChip(String v, {bool isOtp = false}) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () { 
-          Clipboard.setData(ClipboardData(text: v)); 
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${isOtp ? 'OTP' : 'Number'} copied"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 1))); 
-        },
-        child: Container(
-          padding: const EdgeInsets.all(12), 
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05), 
-            borderRadius: BorderRadius.circular(12), 
-            border: Border.all(color: Colors.white.withOpacity(0.1))
-          ), 
-          child: Icon(Icons.copy_rounded, size: 20, color: isOtp ? const Color(0xFF10B981) : Colors.white)
-        ),
-      );
-
-  // ... (Sisa fungsi notifikasi, picker, dll SAMA SEPERTI SEBELUMNYA) ...
   void _showNotifications(AppState appState) {
     appState.fetchNotifications(); 
     showModalBottomSheet(
@@ -817,6 +885,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
         tween: Tween(begin: 0.4, end: 1.0), duration: Duration(milliseconds: pulse ? 800 : 1),
         builder: (_, v, __) => Container(width: 6, height: 6, decoration: BoxDecoration(color: c.withOpacity(pulse ? v : 1), shape: BoxShape.circle, boxShadow: [BoxShadow(color: c.withOpacity(0.5 * v), blurRadius: 4, spreadRadius: 1 * v)])),
         onEnd: pulse ? () => setState(() {}) : null,
+      );
+
+  Widget _buildCopyChip(String v, {bool isOtp = false}) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () { 
+          Clipboard.setData(ClipboardData(text: v)); 
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${isOtp ? 'OTP' : 'Number'} copied"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 1))); 
+        },
+        child: Container(
+          padding: const EdgeInsets.all(12), 
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.05), 
+            borderRadius: BorderRadius.circular(12), 
+            border: Border.all(color: Colors.white.withOpacity(0.1))
+          ), 
+          child: Icon(Icons.copy_rounded, size: 20, color: isOtp ? const Color(0xFF10B981) : Colors.white)
+        ),
       );
 
   Future<String?> _showPicker({required String title, required List<Map<String, dynamic>> items, required String Function(Map<String, dynamic>) titleBuilder, String Function(Map<String, dynamic>)? subtitleBuilder, String Function(Map<String, dynamic>)? trailingBuilder, Color Function(Map<String, dynamic>)? dotColorBuilder, required String Function(Map<String, dynamic>) valueOf, String? currentValue}) {
