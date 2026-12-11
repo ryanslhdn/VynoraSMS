@@ -2,6 +2,11 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Mirror Maven Central dari Google (lebih stabil, jarang kena 429)
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        // Mirror alternatif dari Aliyun (cadangan)
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
     }
 }
 
