@@ -49,10 +49,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildHeader(context, appState),
-                    if (appState.notifications.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      _buildNotificationBanner(appState),
-                    ],
                     const SizedBox(height: 20),
                     _buildServerSelector(appState),
                     const SizedBox(height: 20),
@@ -109,6 +105,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ),
+        
+        // ICON NOTIFIKASI BARU
+        if (appState.notifications.isNotEmpty)
+          GestureDetector(
+            onTap: () => _showNotifications(appState),
+            child: Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.3))),
+              child: Stack(
+                children: [
+                  const Icon(Icons.notifications, color: Color(0xFF60A5FA), size: 20),
+                  Positioned(
+                    right: 0, top: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                      child: Text("${appState.notifications.length}", style: const TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
         if (appState.isAdmin)
           GestureDetector(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
@@ -132,25 +153,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildNotificationBanner(AppState appState) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF3B82F6).withOpacity(0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.3)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.campaign, color: Color(0xFF60A5FA), size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              appState.notifications.first,
-              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
+  // MODAL NOTIFIKASI BARU
+  void _showNotifications(AppState appState) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(color: Color(0xFF130A26), borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(children: [Icon(Icons.campaign, color: Color(0xFF60A5FA)), SizedBox(width: 8), Text("Notifications", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))]),
+            const SizedBox(height: 16),
+            ...appState.notifications.map((n) => Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
+              child: Text(n, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            )),
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
@@ -330,7 +355,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildStandaloneRangeInput(AppState appState) {
-    // PERBAIKAN: Cek loadingServer, bukan isLoading
     final isCurrentLoading = appState.loadingServer == appState.selectedServer;
 
     return Container(
@@ -380,7 +404,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildBackendPanel(AppState appState) {
-    // PERBAIKAN: Cek loadingServer, bukan isLoading
     final isCurrentLoading = appState.loadingServer == appState.selectedServer;
     final isLamix = appState.selectedServer == 'Lamix';
     final color = isLamix ? const Color(0xFF00BCD4) : const Color(0xFFF59E0B);
