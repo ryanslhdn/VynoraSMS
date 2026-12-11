@@ -99,6 +99,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ),
+        
         // Lonceng Notifikasi
         GestureDetector(
           onTap: () => _showNotifications(appState),
@@ -122,6 +123,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
         ),
+
+        // PERBAIKAN: Tombol Admin Kembali Di sini
+        if (appState.isAdmin)
+          GestureDetector(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+            child: Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.red.withOpacity(0.15), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.red.withOpacity(0.3))),
+              child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.redAccent, size: 22),
+            ),
+          ),
+
         // Settings
         GestureDetector(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
