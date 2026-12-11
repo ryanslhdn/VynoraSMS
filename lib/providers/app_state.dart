@@ -14,6 +14,8 @@ class AppState extends ChangeNotifier {
   bool isLoggedIn = false;
   bool isAdmin = false;
 
+  String avatarBase64 = ''; // FITUR BARU: Foto Profil Lokal
+
   String selectedServer = 'ZebraSMS';
   bool useCustomApi = false;
   String customZebraKey = '';
@@ -79,6 +81,7 @@ class AppState extends ChangeNotifier {
     isAdmin = prefs.getBool('isAdmin') ?? false;
     isLoggedIn = token.isNotEmpty;
 
+    avatarBase64 = prefs.getString('avatarBase64') ?? '';
     lastNotifClearTime = prefs.getInt('lastNotifClearTime') ?? 0;
 
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
@@ -116,6 +119,14 @@ class AppState extends ChangeNotifier {
       startPolling();
       fetchPlatforms();
     }
+  }
+
+  // FUNGSI BARU: Simpan Foto Profil
+  Future<void> updateAvatar(String base64String) async {
+    avatarBase64 = base64String;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('avatarBase64', base64String);
+    notifyListeners();
   }
 
   Future<void> syncBackendNumbers() async {
@@ -181,11 +192,11 @@ class AppState extends ChangeNotifier {
       fetchNotifications();
       startPolling();
       fetchPlatforms();
-      return null; // Return null berarti sukses (tidak ada error)
+      return null;
     }
     
     notifyListeners();
-    return res?['error'] ?? "Connection failed"; // Return pesan error
+    return res?['error'] ?? "Connection failed"; 
   }
 
   void logout() async {
@@ -206,6 +217,7 @@ class AppState extends ChangeNotifier {
     isAdmin = false; 
     username = ''; 
     token = '';
+    avatarBase64 = '';
     activeNumbers.clear(); 
     liveLogs.clear(); 
     notifications.clear();
@@ -241,7 +253,6 @@ class AppState extends ChangeNotifier {
     return await ApiService.adminSync(type);
   }
 
-  // PERBAIKAN: Tipe data harus String? bukan bool
   Future<String?> adminClear(String type) async {
     if (!isAdmin) return 'Not admin';
     return await ApiService.adminClear(type);
