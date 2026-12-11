@@ -106,9 +106,33 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     if (isLoggedIn) {
+      await syncBackendNumbers(); // TARIK DATA TERTINGGAL DARI SERVER
       _fetchNotifications();
       startPolling();
-      fetchPlatforms();
+    }
+  }
+
+  // FITUR BARU: Sinkronisasi nomor backend yang tertinggal
+  Future<void> syncBackendNumbers() async {
+    final res = await ApiService.getActiveBackendNumbers(token);
+    if (res != null) {
+      for (var n in res) {
+        final exists = activeNumbers.any((e) => e.number == n['number']);
+        if (!exists) {
+          activeNumbers.insert(0, ActiveNumber(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            server: n['server'] == 'lamix' ? 'Lamix' : 'Nexor',
+            number: n['number'],
+            range: 'Auto Pool',
+            status: n['status'],
+            otp: n['otp'],
+            fullSms: n['fullSms'],
+            expiresAt: DateTime.now().add(const Duration(days: 365)),
+          ));
+        }
+      }
+      notifyListeners();
+      _saveSession();
     }
   }
 
@@ -142,6 +166,7 @@ class AppState extends ChangeNotifier {
       isLoggedIn = true;
       await _saveSession();
       notifyListeners();
+      await syncBackendNumbers(); // Sync saat login
       _fetchNotifications();
       startPolling();
       return true;
@@ -180,7 +205,6 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // PERBAIKAN: Menghapus parameter apiKey
   Future<String?> adminSync(String type) async {
     if (!isAdmin) return 'Not admin';
     return await ApiService.adminSync(type);
@@ -273,31 +297,30 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> requestNumber(String customRange) async {
+  Future<String?> requestNumber(String customRange) async {
     isLoading = true;
     notifyListeners();
+    String? errorMsg;
 
     if (selectedServer == 'Lamix' || selectedServer == 'Nexor') {
       final res = await ApiService.getBackendNumber(token, selectedServer.toLowerCase());
       if (res != null && res['number'] != null) {
-        final newNum = ActiveNumber(
+        activeNumbers.insert(0, ActiveNumber(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
-          server: selectedServer,
-          number: res['number'],
-          range: 'Auto Pool',
-          status: 'pending',
-          expiresAt: DateTime.now().add(const Duration(days: 365)),
-        );
-        activeNumbers.insert(0, newNum);
+          server: selectedServer, number: res['number'], range: 'Auto Pool',
+          status: 'pending', expiresAt: DateTime.now().add(const Duration(days: 365)),
+        ));
         Clipboard.setData(ClipboardData(text: res['number']));
         startPolling();
+      } else if (res != null && res['error'] != null) {
+        errorMsg = res['error']; // Tangkap error dari backend
       }
     } else {
       String rangeToUse = customRange.isNotEmpty ? customRange : 
                           (selectedServer == 'ZebraSMS' ? selectedRange : 
                           (selectedServer == 'MKNetwork' ? selectedMkRange : selectedStexRange.replaceAll('XXX', '')));
       
-      if (rangeToUse.isEmpty) { isLoading = false; notifyListeners(); return; }
+      if (rangeToUse.isEmpty) { isLoading = false; notifyListeners(); return "Range cannot be empty"; }
 
       if (selectedServer == 'ZebraSMS') {
         final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
@@ -306,7 +329,7 @@ class AppState extends ChangeNotifier {
           activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'ZebraSMS', number: row['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
           Clipboard.setData(ClipboardData(text: row['number']));
           startPolling();
-        }
+        } else { errorMsg = "Failed to get Zebra number"; }
       } else if (selectedServer == 'MKNetwork') {
         final res = await ApiService.requestMkNumber(activeApiKey, rangeToUse);
         if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
@@ -314,7 +337,7 @@ class AppState extends ChangeNotifier {
           activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'MKNetwork', number: data['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(Duration(seconds: data['seconds_remaining'] ?? 900)), requestId: data['request_id']));
           Clipboard.setData(ClipboardData(text: data['number']));
           startPolling();
-        }
+        } else { errorMsg = "Failed to get MK number"; }
       } else if (selectedServer == 'StexSMS') {
         final res = await ApiService.requestStexNumber(activeApiKey, rangeToUse);
         if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
@@ -322,11 +345,12 @@ class AppState extends ChangeNotifier {
           activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'StexSMS', number: data['full_number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
           Clipboard.setData(ClipboardData(text: data['full_number']));
           startPolling();
-        }
+        } else { errorMsg = "Failed to get Stex number"; }
       }
     }
     
     isLoading = false; notifyListeners(); _saveSession();
+    return errorMsg;
   }
 
   void startPolling() {
@@ -334,25 +358,30 @@ class AppState extends ChangeNotifier {
     
     _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
-      if (isLoggedIn) {
+      bool hasPendingBackend = false;
+      bool hasPendingStandalone = false;
+
+      // Cek apakah butuh hit backend (hanya jika ada nomor backend yang pending)
+      if (isLoggedIn && activeNumbers.any((n) => ['Lamix', 'Nexor'].contains(n.server) && n.status == 'pending')) {
+        hasPendingBackend = true;
         final backendRes = await ApiService.checkBackendOtp(token);
         if (backendRes != null) {
           for (var r in backendRes) {
             final idx = activeNumbers.indexWhere((n) => n.number == r['number'] && n.status == 'pending');
-            if (idx != -1) {
-              if (r['status'] == 'success' && r['otp'] != null) {
-                final otp = r['otp'].toString();
-                activeNumbers[idx] = activeNumbers[idx].copyWith(status: 'success', otp: otp, fullSms: r['fullSms'] ?? '');
-                _addLiveLog(r['number'], otp, r['fullSms'] ?? '', activeNumbers[idx].server);
-                Clipboard.setData(ClipboardData(text: otp));
-              }
+            if (idx != -1 && r['status'] == 'success' && r['otp'] != null) {
+              final otp = r['otp'].toString();
+              activeNumbers[idx] = activeNumbers[idx].copyWith(status: 'success', otp: otp, fullSms: r['fullSms'] ?? '');
+              _addLiveLog(r['number'], otp, r['fullSms'] ?? '', activeNumbers[idx].server);
+              Clipboard.setData(ClipboardData(text: otp));
             }
           }
         }
       }
 
+      // Cek Standalone
       final zebraPending = activeNumbers.where((n) => n.server == 'ZebraSMS' && n.status == 'pending').toList();
       if (zebraPending.isNotEmpty) {
+        hasPendingStandalone = true;
         final res = await ApiService.checkZebraUpdates(activeApiKey);
         if (res != null && res['data'] != null && res['data']['rows'] != null) {
           for (var row in res['data']['rows'] as List) {
@@ -369,6 +398,7 @@ class AppState extends ChangeNotifier {
 
       final mkPending = activeNumbers.where((n) => n.server == 'MKNetwork' && n.status == 'pending' && n.requestId != null).toList();
       if (mkPending.isNotEmpty) {
+        hasPendingStandalone = true;
         final ids = mkPending.map((e) => e.requestId!).toList();
         final res = await ApiService.checkMkStatus(activeApiKey, ids);
         if (res != null && res['data'] != null && res['data']['results'] != null) {
@@ -388,6 +418,7 @@ class AppState extends ChangeNotifier {
 
       final stexPending = activeNumbers.where((n) => n.server == 'StexSMS' && n.status == 'pending').toList();
       if (stexPending.isNotEmpty) {
+        hasPendingStandalone = true;
         final res = await ApiService.checkStexOtp(activeApiKey);
         if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
           for (var o in res['data']['otps'] as List) {
@@ -406,7 +437,9 @@ class AppState extends ChangeNotifier {
       }
 
       final anyPending = activeNumbers.any((n) => n.status == 'pending');
-      if (!anyPending) timer.cancel();
+      if (!anyPending && !hasPendingBackend && !hasPendingStandalone) {
+        timer.cancel();
+      }
       
       notifyListeners();
       _saveSession();
@@ -433,13 +466,21 @@ class AppState extends ChangeNotifier {
     if (isBackend) {
       await ApiService.deleteBackendNumber(token, num);
     }
-    
     _saveSession();
   }
 
-  void clearActiveNumbers() {
+  // FIX BUG MEMORY LEAK: Hapus di backend juga saat clear all
+  void clearActiveNumbers() async {
+    final numbersToClear = activeNumbers.where((e) => e.server == selectedServer).toList();
     activeNumbers.removeWhere((e) => e.server == selectedServer);
-    notifyListeners(); _saveSession();
+    notifyListeners();
+    _saveSession();
+
+    if (['Lamix', 'Nexor'].contains(selectedServer)) {
+      for (var n in numbersToClear) {
+        await ApiService.deleteBackendNumber(token, n.number);
+      }
+    }
   }
 
   void clearLogs() { liveLogs.clear(); notifyListeners(); _saveSession(); }
