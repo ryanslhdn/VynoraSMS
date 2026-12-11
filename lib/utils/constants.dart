@@ -6,4 +6,8 @@ class AppConstants {
   // StexSMS API
   static const String defaultStexApiKey = 'M70Z8W3XUZH';
   static const String stexBaseUrl = 'https://api.2oo9.cloud/MXS47FLFX0U/tness/@public/api';
+
+  // Nexor API
+  static const String defaultNexorApiKey = 'riYdq2tfczVUKYfbwwOyxE3k1cULOWNDBMdfBFbGUeNpxPZB';
+  static const String nexorBaseUrl = 'https://nexor-iprn.com';
 }
