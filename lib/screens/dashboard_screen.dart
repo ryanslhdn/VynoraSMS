@@ -69,36 +69,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // === 1. HEADER DARI AI LAIN ===
   Widget _buildHeader(BuildContext context, AppState appState) {
     return Row(
       children: [
+        // Logo V
         Container(
-          width: 62,
-          height: 62,
+          width: 52, height: 52,
           decoration: BoxDecoration(
             gradient: VynoraTheme.primaryGradient,
-            borderRadius: BorderRadius.circular(19),
-            boxShadow: [
-              BoxShadow(
-                color: VynoraTheme.primary.withOpacity(0.35),
-                blurRadius: 18,
-                offset: const Offset(0, 5),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.35), blurRadius: 15, offset: const Offset(0, 4))],
           ),
-          child: const Center(
-            child: Text(
-              'V',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 34,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
+          child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900))),
         ),
-        const SizedBox(width: 13),
+        const SizedBox(width: 12),
+        
+        // Text Area (Menggunakan Expanded dan Flexible agar tidak overflow)
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,130 +93,86 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   Flexible(
                     child: Text(
-                      'Hi, ${appState.username}',
-                      maxLines: 1,
+                      "Hi, ${appState.username}", 
+                      maxLines: 1, 
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)
                     ),
                   ),
-                  const SizedBox(width: 5),
-                  const Icon(
-                    Icons.verified,
-                    color: Color(0xFF3B82F6),
-                    size: 17,
-                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.verified, color: Colors.blueAccent, size: 16),
                 ],
               ),
-              const SizedBox(height: 5),
-              const Text(
-                'Vynora SMS Collection Hub',
-                maxLines: 2,
-                style: TextStyle(
-                  color: Color(0xFFA5A2C4),
-                  fontSize: 11,
-                  height: 1.3,
-                ),
-              ),
+              const SizedBox(height: 2),
+              const Text("Vynora SMS Collection Hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
           ),
         ),
         const SizedBox(width: 8),
-        _headerAction(
-          icon: Icons.notifications_rounded,
-          badge: appState.notifications.isNotEmpty
-              ? appState.notifications.length.toString()
-              : null,
-          onTap: () => _showNotifications(appState),
-        ),
-        const SizedBox(width: 8),
-        // TOMBOL ADMIN (Kembali ditambahkan agar tidak hilang)
-        if (appState.isAdmin) ...[
-          _headerAction(
-            icon: Icons.admin_panel_settings_rounded,
-            color: Colors.redAccent,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
-          ),
-          const SizedBox(width: 8),
-        ],
-        _headerAction(
-          icon: Icons.settings_rounded,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const SettingsScreen(),
+        
+        // Action Buttons (Notif, Admin, Settings)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 1. Notifikasi
+            GestureDetector(
+              onTap: () => _showNotifications(appState),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.notifications_rounded, color: Colors.white, size: 20),
+                    if (appState.notifications.isNotEmpty)
+                      Positioned(
+                        top: -4, right: -4,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                          child: Text("${appState.notifications.length}", style: const TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            );
-          },
+            ),
+            const SizedBox(width: 8),
+
+            // 2. TOMBOL ADMIN (Hanya muncul jika isAdmin == true)
+            if (appState.isAdmin) ...[
+              GestureDetector(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.redAccent.withOpacity(0.4))),
+                  child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.redAccent, size: 20),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+
+            // 3. Settings
+            GestureDetector(
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))),
+                child: const Icon(Icons.settings_rounded, color: Colors.white, size: 20),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _headerAction({
-    required IconData icon,
-    required VoidCallback onTap,
-    String? badge,
-    Color? color,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 45,
-        height: 45,
-        decoration: BoxDecoration(
-          color: const Color(0xFF17132D),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: color != null ? color.withOpacity(0.3) : VynoraTheme.primary.withOpacity(0.22),
-          ),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            Icon(icon, color: color ?? Colors.white, size: 22),
-            if (badge != null)
-              Positioned(
-                top: -5,
-                right: -5,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFEF334E),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    badge,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  // ... (Sisa fungsi di bawah ini SAMA PERSIS dengan kode sebelumnya, tidak ada yang diubah) ...
 
-  // === 2. SERVER SELECTOR DARI AI LAIN ===
   Widget _buildServerSelector(AppState appState) {
     return Container(
       padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: const Color(0xFF151128),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.09),
-        ),
-      ),
+      decoration: BoxDecoration(color: const Color(0xFF151128), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white.withOpacity(0.09))),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -274,7 +216,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // === 3. BACKEND PANEL DARI AI LAIN ===
   Widget _buildBackendPanel(AppState appState) {
     final isCurrentLoading = appState.loadingServer == appState.selectedServer;
     final isLamix = appState.selectedServer == 'Lamix';
@@ -284,11 +225,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF21124A), Color(0xFF130D2A), Color(0xFF100B27)],
-        ),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF21124A), Color(0xFF130D2A), Color(0xFF100B27)]),
         borderRadius: BorderRadius.circular(27),
         border: Border.all(color: VynoraTheme.primary.withOpacity(0.55), width: 1.3),
         boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.17), blurRadius: 25, offset: const Offset(0, 8))],
@@ -382,9 +319,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // ==========================================
-  // SISA FUNGSI (Zebra, MK, Stex, Active Numbers, Live Logs) SAMA SEPERTI SEBELUMNYA
-  // ==========================================
+  // ... (Fungsi Zebra, MK, Stex, Active Numbers, Live Logs, Picker, dll) ...
+  
   Widget _buildZebraSenderField(AppState appState) => _buildPickerField(
         label: "SENDER ID",
         hintText: appState.platforms.isEmpty ? "Loading..." : "Tap to select",
