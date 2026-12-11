@@ -12,30 +12,31 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen> {
   final _msgCtrl = TextEditingController();
-  bool _loading = false;
+  String? _loadingAction; // Menyimpan status loading spesifik (misal: 'lamix', 'broadcast')
 
   void _sendBroadcast() async {
     if (_msgCtrl.text.isEmpty) return;
-    setState(() => _loading = true);
+    setState(() => _loadingAction = 'broadcast');
     final success = await context.read<AppState>().sendBroadcast(_msgCtrl.text);
-    setState(() => _loading = false);
+    setState(() => _loadingAction = null);
+    
     if (success) {
       _msgCtrl.clear();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Broadcast sent successfully!"), backgroundColor: VynoraTheme.success));
     } else {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to send broadcast."), backgroundColor: Colors.redAccent));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to send broadcast. Check Vercel Logs."), backgroundColor: Colors.redAccent));
     }
   }
 
-  // PERBAIKAN: Tidak butuh parameter API Key lagi
   void _syncNumbers(String type) async {
-    setState(() => _loading = true);
+    setState(() => _loadingAction = type);
     final msg = await context.read<AppState>().adminSync(type);
-    setState(() => _loading = false);
+    setState(() => _loadingAction = null);
+    
     if (msg != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: VynoraTheme.success));
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Sync failed. Check Vercel Logs."), backgroundColor: Colors.redAccent));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Sync failed. Check Vercel Logs."), backgroundColor: Colors.redAccent));
     }
   }
 
@@ -53,9 +54,9 @@ class _AdminScreenState extends State<AdminScreen> {
       ),
     );
     if (confirm == true) {
-      setState(() => _loading = true);
+      setState(() => _loadingAction = 'clear_$type');
       final success = await context.read<AppState>().adminClear(type);
-      setState(() => _loading = false);
+      setState(() => _loadingAction = null);
       if (success && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("$type Pool cleared!"), backgroundColor: VynoraTheme.success));
     }
   }
@@ -81,15 +82,13 @@ class _AdminScreenState extends State<AdminScreen> {
             ],
           ),
         ),
-        body: _loading 
-          ? const Center(child: CircularProgressIndicator(color: VynoraTheme.primary))
-          : TabBarView(
-              children: [
-                _buildPoolsTab(),
-                _buildBroadcastTab(),
-                _buildUsersTab(),
-              ],
-            ),
+        body: TabBarView(
+          children: [
+            _buildPoolsTab(),
+            _buildBroadcastTab(),
+            _buildUsersTab(),
+          ],
+        ),
       ),
     );
   }
@@ -107,8 +106,10 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
-  // PERBAIKAN: Menghapus TextField untuk API Key
   Widget _buildPoolCard(String title, IconData icon, Color color, String type) {
+    final isSyncing = _loadingAction == type;
+    final isClearing = _loadingAction == 'clear_$type';
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withOpacity(0.3))),
@@ -130,16 +131,16 @@ class _AdminScreenState extends State<AdminScreen> {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () => _syncNumbers(type), 
-                  icon: const Icon(Icons.sync, size: 18), 
-                  label: Text("SYNC $type".toUpperCase()), 
+                  onPressed: (_loadingAction != null) ? null : () => _syncNumbers(type), 
+                  icon: isSyncing ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.sync, size: 18), 
+                  label: Text(isSyncing ? "SYNCING..." : "SYNC ${type.toUpperCase()}"), 
                   style: ElevatedButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 ),
               ),
               const SizedBox(width: 12),
               ElevatedButton.icon(
-                onPressed: () => _clearPool(type), 
-                icon: const Icon(Icons.delete_sweep, size: 18), 
+                onPressed: (_loadingAction != null) ? null : () => _clearPool(type), 
+                icon: isClearing ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent)) : const Icon(Icons.delete_sweep, size: 18), 
                 label: const Text("CLEAR"), 
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.red.withOpacity(0.2), foregroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
               ),
@@ -151,6 +152,8 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Widget _buildBroadcastTab() {
+    final isSending = _loadingAction == 'broadcast';
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Container(
@@ -177,9 +180,9 @@ class _AdminScreenState extends State<AdminScreen> {
             SizedBox(
               width: double.infinity, height: 50,
               child: ElevatedButton.icon(
-                onPressed: _sendBroadcast,
-                icon: const Icon(Icons.send),
-                label: const Text("SEND BROADCAST NOW"),
+                onPressed: (_loadingAction != null) ? null : _sendBroadcast,
+                icon: isSending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send),
+                label: Text(isSending ? "SENDING..." : "SEND BROADCAST NOW"),
                 style: ElevatedButton.styleFrom(backgroundColor: VynoraTheme.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
               ),
             ),
@@ -194,7 +197,7 @@ class _AdminScreenState extends State<AdminScreen> {
       future: ApiService.getUsers(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: VynoraTheme.primary));
-        if (snapshot.hasError || snapshot.data == null) return const Center(child: Text("Failed to load users", style: TextStyle(color: Colors.redAccent)));
+        if (snapshot.hasError || snapshot.data == null) return const Center(child: Text("Failed to load users. Check Vercel Logs.", style: TextStyle(color: Colors.redAccent)));
         final users = snapshot.data!;
         
         return ListView.builder(
