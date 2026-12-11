@@ -6,16 +6,40 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import '../utils/theme.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
 
-  Future<void> _pickImage(BuildContext context, AppState appState) async {
+class _ProfileScreenState extends State<ProfileScreen> {
+  // Cache hasil decode base64 agar tidak decode ulang setiap rebuild
+  Uint8List? _cachedImage;
+  String _lastBase64 = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final appState = context.watch<AppState>();
+    // Hanya decode ulang jika base64 berubah
+    if (appState.avatarBase64 != _lastBase64) {
+      _lastBase64 = appState.avatarBase64;
+      _cachedImage = _lastBase64.isEmpty ? null : base64Decode(_lastBase64);
+    }
+  }
+
+  Future<void> _pickImage(AppState appState) async {
     final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 50);
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 30);
     
     if (image != null) {
       final bytes = await image.readAsBytes();
       final base64String = base64Encode(bytes);
+      // Update cache lokal dulu agar tidak kedip
+      setState(() {
+        _lastBase64 = base64String;
+        _cachedImage = bytes;
+      });
       await appState.updateAvatar(base64String);
     }
   }
@@ -45,7 +69,7 @@ class ProfileScreen extends StatelessWidget {
                 
                 // AVATAR
                 GestureDetector(
-                  onTap: () => _pickImage(context, appState),
+                  onTap: () => _pickImage(appState),
                   child: Stack(
                     children: [
                       Container(
@@ -54,17 +78,18 @@ class ProfileScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: VynoraTheme.primaryLight, width: 3),
                           boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 20)],
-                          gradient: appState.avatarBase64.isEmpty ? VynoraTheme.primaryGradient : null,
-                          image: appState.avatarBase64.isNotEmpty 
-                            ? DecorationImage(
-                                image: MemoryImage(base64Decode(appState.avatarBase64)), 
-                                fit: BoxFit.cover
-                              ) 
-                            : null,
+                          gradient: _cachedImage == null ? VynoraTheme.primaryGradient : null,
                         ),
-                        child: appState.avatarBase64.isEmpty 
-                          ? const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 50, fontWeight: FontWeight.bold)))
-                          : null,
+                        child: ClipOval(
+                          child: _cachedImage != null
+                            ? Image.memory(
+                                _cachedImage!, 
+                                fit: BoxFit.cover, 
+                                width: 120, height: 120,
+                                gaplessPlayback: true, // KUNCI: Anti kedap-kedip
+                              )
+                            : const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 50, fontWeight: FontWeight.bold))),
+                        ),
                       ),
                       Positioned(
                         bottom: 0, right: 0,
