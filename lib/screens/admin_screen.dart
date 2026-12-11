@@ -12,7 +12,20 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen> {
   final _msgCtrl = TextEditingController();
-  String? _loadingAction; // Menyimpan status loading spesifik (misal: 'lamix', 'broadcast')
+  String? _loadingAction;
+  late Future<List<dynamic>?> _usersFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _usersFuture = ApiService.getUsers();
+  }
+
+  void _refreshUsers() {
+    setState(() {
+      _usersFuture = ApiService.getUsers();
+    });
+  }
 
   void _sendBroadcast() async {
     if (_msgCtrl.text.isEmpty) return;
@@ -24,7 +37,7 @@ class _AdminScreenState extends State<AdminScreen> {
       _msgCtrl.clear();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Broadcast sent successfully!"), backgroundColor: VynoraTheme.success));
     } else {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to send broadcast. Check Vercel Logs."), backgroundColor: Colors.redAccent));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to send broadcast."), backgroundColor: Colors.redAccent));
     }
   }
 
@@ -36,7 +49,7 @@ class _AdminScreenState extends State<AdminScreen> {
     if (msg != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: VynoraTheme.success));
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Sync failed. Check Vercel Logs."), backgroundColor: Colors.redAccent));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Sync failed."), backgroundColor: Colors.redAccent));
     }
   }
 
@@ -46,7 +59,7 @@ class _AdminScreenState extends State<AdminScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF16102A),
         title: const Text("Clear Pool?", style: TextStyle(color: Colors.white)),
-        content: Text("Remove ALL $type numbers from database? This action cannot be undone.", style: TextStyle(color: Colors.white70)),
+        content: Text("Remove ALL $type numbers from database?", style: const TextStyle(color: Colors.white70)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
           ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text("Clear All")),
@@ -61,7 +74,34 @@ class _AdminScreenState extends State<AdminScreen> {
       if (msg != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: VynoraTheme.success));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to clear pool. Check Vercel Logs."), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to clear pool."), backgroundColor: Colors.redAccent));
+      }
+    }
+  }
+
+  void _deleteUser(String username) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF16102A),
+        title: const Text("Delete User?", style: TextStyle(color: Colors.white)),
+        content: Text("Hapus user $username beserta seluruh nomor yang sedang dia pegang?", style: const TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
+          ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text("Delete")),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      setState(() => _loadingAction = 'delete_$username');
+      final msg = await context.read<AppState>().adminDeleteUser(username);
+      setState(() => _loadingAction = null);
+      
+      if (msg != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: VynoraTheme.success));
+        _refreshUsers(); // Refresh list setelah hapus
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to delete user."), backgroundColor: Colors.redAccent));
       }
     }
   }
@@ -73,17 +113,24 @@ class _AdminScreenState extends State<AdminScreen> {
       child: Scaffold(
         backgroundColor: VynoraTheme.bgDark,
         appBar: AppBar(
-          title: const Text("Admin Control Panel", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          title: const Text("Admin Panel", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
           backgroundColor: VynoraTheme.bgCard,
           iconTheme: const IconThemeData(color: Colors.white),
+          elevation: 0,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(colors: [Color(0xFF2D2150), Color(0xFF16102A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            ),
+          ),
           bottom: const TabBar(
-            indicatorColor: VynoraTheme.primary,
-            labelColor: VynoraTheme.primary,
-            unselectedLabelColor: VynoraTheme.textSecondary,
+            indicatorColor: VynoraTheme.primaryLight,
+            indicatorWeight: 4,
+            labelColor: VynoraTheme.primaryLight,
+            unselectedLabelColor: VynoraTheme.textMuted,
             tabs: [
-              Tab(icon: Icon(Icons.storage), text: "Pools"),
-              Tab(icon: Icon(Icons.campaign), text: "Broadcast"),
-              Tab(icon: Icon(Icons.people), text: "Users"),
+              Tab(icon: Icon(Icons.layers_rounded), text: "Pools"),
+              Tab(icon: Icon(Icons.campaign_rounded), text: "Broadcast"),
+              Tab(icon: Icon(Icons.group_rounded), text: "Users"),
             ],
           ),
         ),
@@ -103,9 +150,9 @@ class _AdminScreenState extends State<AdminScreen> {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          _buildPoolCard("Lamix SMS Pool", Icons.terminal, const Color(0xFF00BCD4), 'lamix'),
+          _buildPoolCard("Lamix Server", Icons.terminal, const Color(0xFF00BCD4), 'lamix'),
           const SizedBox(height: 16),
-          _buildPoolCard("Nexor SMS Pool", Icons.api, const Color(0xFFF59E0B), 'nexor'),
+          _buildPoolCard("Nexor Server", Icons.api_rounded, const Color(0xFFF59E0B), 'nexor'),
         ],
       ),
     );
@@ -116,42 +163,58 @@ class _AdminScreenState extends State<AdminScreen> {
     final isClearing = _loadingAction == 'clear_$type';
 
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withOpacity(0.3))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)),
-            const SizedBox(width: 12),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-          ]),
-          const SizedBox(height: 12),
-          const Text(
-            "Data ditarik langsung dari server Vercel menggunakan Environment Variables yang sudah Anda atur.",
-            style: TextStyle(color: VynoraTheme.textMuted, fontSize: 11),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: (_loadingAction != null) ? null : () => _syncNumbers(type), 
-                  icon: isSyncing ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.sync, size: 18), 
-                  label: Text(isSyncing ? "SYNCING..." : "SYNC ${type.toUpperCase()}"), 
-                  style: ElevatedButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+      decoration: BoxDecoration(
+        color: VynoraTheme.bgCard,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: color.withOpacity(0.2), width: 1.5),
+        boxShadow: [BoxShadow(color: color.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(gradient: LinearGradient(colors: [color.withOpacity(0.8), color]), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: Colors.white, size: 28)),
+              const SizedBox(width: 16),
+              Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))),
+            ]),
+            const SizedBox(height: 16),
+            const Text("Kelola nomor dari database Vercel. Tarik nomor baru atau bersihkan seluruh pool.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12, height: 1.5)),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: (_loadingAction != null) ? null : () => _syncNumbers(type), 
+                    icon: isSyncing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.cloud_download_rounded, size: 20), 
+                    label: Text(isSyncing ? "SYNCING..." : "SYNC", style: const TextStyle(fontWeight: FontWeight.bold)), 
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: color.withOpacity(0.15), 
+                      foregroundColor: color, 
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: color.withOpacity(0.3))),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ElevatedButton.icon(
-                onPressed: (_loadingAction != null) ? null : () => _clearPool(type), 
-                icon: isClearing ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent)) : const Icon(Icons.delete_sweep, size: 18), 
-                label: const Text("CLEAR"), 
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red.withOpacity(0.2), foregroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 12),
+                ElevatedButton.icon(
+                  onPressed: (_loadingAction != null) ? null : () => _clearPool(type), 
+                  icon: isClearing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent)) : const Icon(Icons.delete_sweep_rounded, size: 20), 
+                  label: const Text("CLEAR", style: TextStyle(fontWeight: FontWeight.bold)), 
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red.withOpacity(0.1), 
+                    foregroundColor: Colors.redAccent, 
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Colors.red.withOpacity(0.3))),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -162,33 +225,53 @@ class _AdminScreenState extends State<AdminScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: VynoraTheme.bgCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: VynoraTheme.border)),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: VynoraTheme.bgCard, 
+          borderRadius: BorderRadius.circular(24), 
+          border: Border.all(color: VynoraTheme.border, width: 1.5),
+          boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))],
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Send Push Notification", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            Row(
+              children: [
+                const Icon(Icons.campaign_rounded, color: VynoraTheme.primaryLight, size: 28),
+                const SizedBox(width: 12),
+                const Text("Broadcast Message", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              ],
+            ),
             const SizedBox(height: 8),
-            const Text("This message will appear on all users' dashboards.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12)),
+            const Text("Pesan ini akan muncul di dashboard seluruh user.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12)),
             const SizedBox(height: 20),
             TextField(
               controller: _msgCtrl,
-              maxLines: 4,
-              style: const TextStyle(color: Colors.white),
+              maxLines: 5,
+              style: const TextStyle(color: Colors.white, fontSize: 14),
               decoration: InputDecoration(
-                hintText: "Type announcement here...",
+                hintText: "Tulis pengumuman di sini...",
                 hintStyle: const TextStyle(color: VynoraTheme.textMuted),
-                filled: true, fillColor: Colors.black26,
+                filled: true, 
+                fillColor: Colors.black26,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                contentPadding: const EdgeInsets.all(16),
               ),
             ),
             const SizedBox(height: 20),
             SizedBox(
-              width: double.infinity, height: 50,
+              width: double.infinity, height: 54,
               child: ElevatedButton.icon(
                 onPressed: (_loadingAction != null) ? null : _sendBroadcast,
-                icon: isSending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send),
-                label: Text(isSending ? "SENDING..." : "SEND BROADCAST NOW"),
-                style: ElevatedButton.styleFrom(backgroundColor: VynoraTheme.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                icon: isSending ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_rounded),
+                label: Text(isSending ? "SENDING..." : "SEND BROADCAST", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 1)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: VynoraTheme.primary, 
+                  foregroundColor: Colors.white,
+                  elevation: 8,
+                  shadowColor: VynoraTheme.primary.withOpacity(0.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
               ),
             ),
           ],
@@ -199,24 +282,51 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Widget _buildUsersTab() {
     return FutureBuilder<List<dynamic>?>(
-      future: ApiService.getUsers(),
+      future: _usersFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: VynoraTheme.primary));
-        if (snapshot.hasError || snapshot.data == null) return const Center(child: Text("Failed to load users. Check Vercel Logs.", style: TextStyle(color: Colors.redAccent)));
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: VynoraTheme.primaryLight));
+        if (snapshot.hasError || snapshot.data == null) return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.redAccent, size: 40),
+              const SizedBox(height: 10),
+              const Text("Gagal memuat users", style: TextStyle(color: Colors.redAccent)),
+              TextButton(onPressed: _refreshUsers, child: const Text("Coba Lagi")),
+            ],
+          ),
+        );
         final users = snapshot.data!;
         
-        return ListView.builder(
+        if (users.isEmpty) return const Center(child: Text("Belum ada user terdaftar", style: TextStyle(color: VynoraTheme.textMuted)));
+
+        return ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: users.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (context, i) {
-            return Card(
-              color: VynoraTheme.bgCard,
-              margin: const EdgeInsets.only(bottom: 8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: VynoraTheme.border)),
+            final username = users[i].toString();
+            final isDeleting = _loadingAction == 'delete_$username';
+
+            return Container(
+              decoration: BoxDecoration(
+                color: VynoraTheme.bgCard,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: VynoraTheme.border),
+              ),
               child: ListTile(
-                leading: CircleAvatar(backgroundColor: VynoraTheme.primary.withOpacity(0.2), child: const Icon(Icons.person, color: VynoraTheme.primaryLight)),
-                title: Text(users[i].toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                trailing: const Icon(Icons.verified_user, color: VynoraTheme.success, size: 16),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(gradient: VynoraTheme.primaryGradient, shape: BoxShape.circle),
+                  child: const Icon(Icons.person, color: Colors.white, size: 20),
+                ),
+                title: Text(username, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                subtitle: const Text("Active User", style: TextStyle(color: VynoraTheme.success, fontSize: 11)),
+                trailing: IconButton(
+                  icon: isDeleting ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent)) : const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                  onPressed: (_loadingAction != null) ? null : () => _deleteUser(username),
+                ),
               ),
             );
           },
