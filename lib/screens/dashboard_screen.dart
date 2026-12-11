@@ -31,7 +31,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF130A26), Color(0xFF0A0518), Color(0xFF05020D)])),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF130A26), Color(0xFF0A0518), Color(0xFF05020D)],
+          ),
+        ),
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
@@ -86,17 +92,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildHeader(BuildContext context, AppState appState) {
     return Row(
       children: [
-        Container(width: 48, height: 48, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFA855F7), Color(0xFF6D28D9)]), borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))]), child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)))),
+        Container(
+          width: 48, height: 48,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFA855F7), Color(0xFF6D28D9)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))],
+          ),
+          child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -1))),
+        ),
         const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text("Hi, ${appState.username}", style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)), const Text("Vynora SMS Collection Hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10))])),
-        if (appState.isAdmin) GestureDetector(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())), child: Container(margin: const EdgeInsets.only(right: 8), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.red.withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.red.withOpacity(0.3))), child: const Icon(Icons.admin_panel_settings, color: Colors.redAccent, size: 20))),
-        GestureDetector(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())), child: Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))), child: const Icon(Icons.settings_outlined, color: Colors.white, size: 20))),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("Hi, ${appState.username}", style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text("Vynora SMS Collection Hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10)),
+            ],
+          ),
+        ),
+        if (appState.isAdmin)
+          GestureDetector(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+            child: Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: Colors.red.withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.red.withOpacity(0.3))),
+              child: const Icon(Icons.admin_panel_settings, color: Colors.redAccent, size: 20),
+            ),
+          ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))),
+            child: const Icon(Icons.settings_outlined, color: Colors.white, size: 20),
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildNotificationBanner(AppState appState) {
-    return Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.3))), child: Row(children: [const Icon(Icons.campaign, color: Color(0xFF60A5FA), size: 20), const SizedBox(width: 10), Expanded(child: Text(appState.notifications.first, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)))]));
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF3B82F6).withOpacity(0.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.campaign, color: Color(0xFF60A5FA), size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              appState.notifications.first,
+              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildServerSelector(AppState appState) {
@@ -130,7 +188,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-        decoration: BoxDecoration(gradient: isActive ? VynoraTheme.primaryGradient : null, color: isActive ? null : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(
+          gradient: isActive ? VynoraTheme.primaryGradient : null,
+          color: isActive ? null : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -148,7 +210,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         hintText: appState.platforms.isEmpty ? "Loading..." : "Tap to select",
         currentDisplay: appState.selectedPlatform.isNotEmpty ? appState.selectedPlatform : "Not selected",
         onTap: appState.platforms.isEmpty ? null : () async {
-          final picked = await _showPicker(title: "Select Sender ID", items: appState.platforms, titleBuilder: (i) => i['sender']?.toString() ?? 'Unknown', subtitleBuilder: (i) { final r = i['ranges']; return (r is List && r.isNotEmpty) ? '${r.length} ranges' : 'No ranges'; }, valueOf: (i) => i['sender']?.toString() ?? '', currentValue: appState.selectedPlatform);
+          final picked = await _showPicker(
+            title: "Select Sender ID",
+            items: appState.platforms,
+            titleBuilder: (i) => i['sender']?.toString() ?? 'Unknown',
+            subtitleBuilder: (i) { final r = i['ranges']; return (r is List && r.isNotEmpty) ? '${r.length} ranges' : 'No ranges'; },
+            valueOf: (i) => i['sender']?.toString() ?? '',
+            currentValue: appState.selectedPlatform,
+          );
           if (picked != null && picked.isNotEmpty) appState.setZebraPlatform(picked);
         },
       );
@@ -161,7 +230,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       hintText: ranges.isEmpty ? "Select sender first" : "Tap to select range",
       currentDisplay: appState.selectedRange.isNotEmpty ? appState.selectedRange : "Not selected",
       onTap: ranges.isEmpty ? null : () async {
-        final picked = await _showPicker(title: "Select Range", items: ranges.map((r) => {'range': r.toString()}).toList(), titleBuilder: (i) => i['range']?.toString() ?? 'Unknown', valueOf: (i) => i['range']?.toString() ?? '', currentValue: appState.selectedRange);
+        final picked = await _showPicker(
+          title: "Select Range",
+          items: ranges.map((r) => {'range': r.toString()}).toList(),
+          titleBuilder: (i) => i['range']?.toString() ?? 'Unknown',
+          valueOf: (i) => i['range']?.toString() ?? '',
+          currentValue: appState.selectedRange,
+        );
         if (picked != null && picked.isNotEmpty) appState.setZebraRange(picked);
       },
     );
@@ -178,12 +253,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
       currentDisplay: appState.selectedMkRange.isNotEmpty ? appState.selectedMkRange : "Not selected",
       onTap: () async {
         final picked = await _showPicker(
-          title: "Select Range (${appState.mkRanges.length})", items: appState.mkRanges,
+          title: "Select Range (${appState.mkRanges.length})",
+          items: appState.mkRanges,
           titleBuilder: (i) => i['country']?.toString() ?? i['range']?.toString() ?? 'Unknown',
-          subtitleBuilder: (i) { final op = i['operator']?.toString() ?? ''; final p = i['supported_platforms']; String ps = ''; if (i['all_platforms'] == true) { ps = 'All'; } else if (p is List && p.isNotEmpty) { ps = p.join(', '); } return [op, ps].where((s) => s.isNotEmpty).join(' • '); },
+          subtitleBuilder: (i) {
+            final op = i['operator']?.toString() ?? '';
+            final p = i['supported_platforms'];
+            String ps = '';
+            if (i['all_platforms'] == true) { ps = 'All'; } else if (p is List && p.isNotEmpty) { ps = p.join(', '); }
+            return [op, ps].where((s) => s.isNotEmpty).join(' • ');
+          },
           trailingBuilder: (i) => (i['health']?.toString() ?? '').toUpperCase(),
-          dotColorBuilder: (i) { final h = i['health']?.toString() ?? 'idle'; return h == 'excellent' ? const Color(0xFF10B981) : h == 'good' ? const Color(0xFF3B82F6) : VynoraTheme.textMuted; },
-          valueOf: (i) => i['range']?.toString() ?? '', currentValue: appState.selectedMkRange,
+          dotColorBuilder: (i) {
+            final h = i['health']?.toString() ?? 'idle';
+            return h == 'excellent' ? const Color(0xFF10B981) : h == 'good' ? const Color(0xFF3B82F6) : VynoraTheme.textMuted;
+          },
+          valueOf: (i) => i['range']?.toString() ?? '',
+          currentValue: appState.selectedMkRange,
         );
         if (picked != null && picked.isNotEmpty) appState.setMkRange(picked);
       },
@@ -201,9 +287,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       currentDisplay: appState.selectedStexRange.isNotEmpty ? "${appState.selectedStexPlatform} - ${appState.selectedStexRange}" : "Not selected",
       onTap: () async {
         final picked = await _showPicker(
-          title: "Select Stex Range (${appState.stexRanges.length})", items: appState.stexRanges,
-          titleBuilder: (i) => i['sid']?.toString() ?? 'Unknown', subtitleBuilder: (i) => i['range']?.toString() ?? '',
-          valueOf: (i) => i['range']?.toString() ?? '', currentValue: appState.selectedStexRange,
+          title: "Select Stex Range (${appState.stexRanges.length})",
+          items: appState.stexRanges,
+          titleBuilder: (i) => i['sid']?.toString() ?? 'Unknown',
+          subtitleBuilder: (i) => i['range']?.toString() ?? '',
+          valueOf: (i) => i['range']?.toString() ?? '',
+          currentValue: appState.selectedStexRange,
         );
         if (picked != null && picked.isNotEmpty) {
           final item = appState.stexRanges.firstWhere((e) => e['range'] == picked);
@@ -224,7 +313,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text(label, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
           const SizedBox(height: 6),
           GestureDetector(
-            behavior: HitTestBehavior.opaque, onTap: onTap,
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(color: onTap == null ? Colors.black26 : Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white.withOpacity(0.08))),
@@ -255,20 +345,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
             style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
             decoration: InputDecoration(
               hintText: appState.selectedServer == 'ZebraSMS' ? appState.selectedRange : appState.selectedServer == 'MKNetwork' ? appState.selectedMkRange : appState.selectedStexRange,
-              hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12), prefixIcon: const Icon(Icons.tag, color: VynoraTheme.textSecondary, size: 18),
-              filled: true, fillColor: Colors.black26, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none), contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12),
+              prefixIcon: const Icon(Icons.tag, color: VynoraTheme.textSecondary, size: 18),
+              filled: true, fillColor: Colors.black26,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity, height: 48,
             child: ElevatedButton(
-              onPressed: appState.isLoading ? null : () => appState.requestNumber(_rangeController.text.trim()),
+              onPressed: appState.isLoading ? null : () async {
+                final err = await appState.requestNumber(_rangeController.text.trim());
+                if (err != null && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
+                }
+              },
               style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
               child: Ink(
                 decoration: BoxDecoration(gradient: appState.isLoading ? null : VynoraTheme.primaryGradient, color: appState.isLoading ? Colors.white10 : null, borderRadius: BorderRadius.circular(12), boxShadow: appState.isLoading ? null : [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]),
                 child: Center(
-                  child: appState.isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.bolt, color: Colors.white, size: 20), SizedBox(width: 6), Text("GET NUMBER", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))]),
+                  child: appState.isLoading
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                      : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.bolt, color: Colors.white, size: 20), SizedBox(width: 6), Text("GET NUMBER", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))]),
                 ),
               ),
             ),
@@ -313,7 +413,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           SizedBox(
             width: double.infinity, height: 48,
             child: ElevatedButton(
-              onPressed: appState.isLoading ? null : () => appState.requestNumber(''),
+              onPressed: appState.isLoading ? null : () async {
+                final err = await appState.requestNumber('');
+                if (err != null && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
+                }
+              },
               style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
               child: Ink(
                 decoration: BoxDecoration(
@@ -350,7 +455,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 10),
         ListView.builder(
-          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: filtered.length,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: filtered.length,
           itemBuilder: (context, index) => _buildNumberCard(appState, filtered[index]),
         ),
       ],
@@ -386,7 +493,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: hasOtp ? [(isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withOpacity(0.08), Colors.white.withOpacity(0.02)] : [Colors.white.withOpacity(0.03), Colors.white.withOpacity(0.01)]),
-        borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor, width: 1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 1),
         boxShadow: hasOtp && !isExpired ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.1), blurRadius: 15)] : null,
       ),
       child: Padding(
@@ -405,8 +513,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Row(
                   children: [
                     if (isPending && !isBackend) ...[
-                      const Icon(Icons.timer_outlined, color: Color(0xFF3B82F6), size: 12), const SizedBox(width: 4),
-                      Text(timerText, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace')), const SizedBox(width: 10),
+                      const Icon(Icons.timer_outlined, color: Color(0xFF3B82F6), size: 12),
+                      const SizedBox(width: 4),
+                      Text(timerText, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                      const SizedBox(width: 10),
                     ],
                     GestureDetector(onTap: () => appState.deleteActiveNumber(n.id), child: const Icon(Icons.close, color: VynoraTheme.textMuted, size: 16)),
                   ],
@@ -430,7 +540,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(n.otp, style: TextStyle(color: (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)), fontSize: 20, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 4))),
                     ),
                   ),
-                  const SizedBox(width: 8), _buildCopyChip(n.otp, isOtp: true),
+                  const SizedBox(width: 8),
+                  _buildCopyChip(n.otp, isOtp: true),
                 ],
               )
             else if (isPending)
