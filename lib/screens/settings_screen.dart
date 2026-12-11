@@ -108,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(appState.username, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                Text(appState.isAdmin ? "Administrator" : "Regular User", style: TextStyle(color: appState.isAdmin ? Colors.redAccent : VynoraTheme.success, fontSize: 12, fontWeight: FontWeight.bold)),
+                Text(appState.isAdmin ? "Administrator" : "Premium User", style: TextStyle(color: appState.isAdmin ? Colors.redAccent : VynoraTheme.success, fontSize: 12, fontWeight: FontWeight.bold)),
               ],
             ),
           ),
