@@ -9,11 +9,13 @@ import '../services/api_service.dart';
 import '../utils/constants.dart';
 
 class AppState extends ChangeNotifier {
+  // === AUTH STATE ===
   String username = '';
   String token = '';
   bool isLoggedIn = false;
   bool isAdmin = false;
 
+  // === UI STATE ===
   String selectedServer = 'ZebraSMS';
   bool useCustomApi = false;
   String customZebraKey = '';
@@ -22,12 +24,13 @@ class AppState extends ChangeNotifier {
 
   List<String> notifications = [];
   
-  // PERBAIKAN: String pengganti isLoading agar terisolasi per server
+  // Loading terisolasi per server
   String? loadingServer; 
   
   List<OtpLog> liveLogs = [];
   List<ActiveNumber> activeNumbers = [];
   
+  // === SERVER DROPDOWN DATA ===
   List<Map<String, dynamic>> platforms = [];
   String selectedPlatform = '';
   String selectedRange = '';
@@ -43,6 +46,7 @@ class AppState extends ChangeNotifier {
   bool isStexLoading = false;
   String stexError = '';
 
+  // === TIMERS ===
   Timer? _pollingTimer;
   Timer? _tickerTimer;
 
@@ -57,6 +61,7 @@ class AppState extends ChangeNotifier {
       bool needsUpdate = false;
       for (int i = 0; i < activeNumbers.length; i++) {
         final n = activeNumbers[i];
+        // Timer expired hanya untuk standalone (Lamix/Nexor tidak punya expired di lokal)
         if (n.status == 'pending' && n.timeLeft == Duration.zero && !['Lamix', 'Nexor'].contains(n.server)) {
           activeNumbers[i] = n.copyWith(status: 'expired');
           needsUpdate = true;
@@ -74,11 +79,13 @@ class AppState extends ChangeNotifier {
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     
+    // Load Auth
     username = prefs.getString('username') ?? '';
     token = prefs.getString('token') ?? '';
     isAdmin = prefs.getBool('isAdmin') ?? false;
     isLoggedIn = token.isNotEmpty;
 
+    // Load Standalone Config
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
     customZebraKey = prefs.getString('customZebraKey') ?? '';
     customMkKey = prefs.getString('customMkKey') ?? '';
@@ -90,6 +97,7 @@ class AppState extends ChangeNotifier {
     selectedStexPlatform = prefs.getString('selectedStexPlatform') ?? '';
     selectedStexRange = prefs.getString('selectedStexRange') ?? '';
 
+    // Load Data
     final activeJson = prefs.getString('activeNumbers');
     if (activeJson != null) {
       try {
@@ -157,8 +165,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<bool> login(String user) async {
-    loadingServer = 'auth'; notifyListeners();
+    loadingServer = 'auth'; 
+    notifyListeners();
+    
     final res = await ApiService.login(user);
+    
     loadingServer = null;
     
     if (res != null && res['token'] != null) {
@@ -191,8 +202,13 @@ class AppState extends ChangeNotifier {
     customMkKey = savedMk;
     customStexKey = savedStex;
     
-    isLoggedIn = false; isAdmin = false; username = ''; token = '';
-    activeNumbers.clear(); liveLogs.clear(); notifications.clear();
+    isLoggedIn = false; 
+    isAdmin = false; 
+    username = ''; 
+    token = '';
+    activeNumbers.clear(); 
+    liveLogs.clear(); 
+    notifications.clear();
     
     _pollingTimer?.cancel();
     notifyListeners();
@@ -230,8 +246,13 @@ class AppState extends ChangeNotifier {
   }
 
   void updateApiSettings(bool isCustom, String zKey, String mKey, String sKey) async {
-    useCustomApi = isCustom; customZebraKey = zKey; customMkKey = mKey; customStexKey = sKey;
-    await _saveSession(); notifyListeners(); fetchPlatforms();
+    useCustomApi = isCustom; 
+    customZebraKey = zKey; 
+    customMkKey = mKey; 
+    customStexKey = sKey;
+    await _saveSession(); 
+    notifyListeners(); 
+    fetchPlatforms();
   }
 
   void switchServer(String server) async {
@@ -246,7 +267,8 @@ class AppState extends ChangeNotifier {
     if (selectedServer == 'Lamix' || selectedServer == 'Nexor') return; 
     
     if (selectedServer == 'ZebraSMS') {
-      mkRanges.clear(); stexRanges.clear();
+      mkRanges.clear(); 
+      stexRanges.clear();
       final res = await ApiService.getZebraLiveAccess(activeApiKey);
       if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
         platforms = List<Map<String, dynamic>>.from(res['data']['rows']);
@@ -263,8 +285,12 @@ class AppState extends ChangeNotifier {
       } else { platforms.clear(); selectedPlatform = ''; selectedRange = ''; }
     } 
     else if (selectedServer == 'MKNetwork') {
-      platforms.clear(); stexRanges.clear();
-      isMkLoading = true; mkError = ''; mkRanges.clear(); selectedMkRange = '';
+      platforms.clear(); 
+      stexRanges.clear();
+      isMkLoading = true; 
+      mkError = ''; 
+      mkRanges.clear(); 
+      selectedMkRange = '';
       notifyListeners();
 
       final res = await ApiService.getMkAccessList(activeApiKey);
@@ -278,8 +304,13 @@ class AppState extends ChangeNotifier {
       } else { mkError = 'Failed to load MK ranges'; }
     } 
     else if (selectedServer == 'StexSMS') {
-      platforms.clear(); mkRanges.clear();
-      isStexLoading = true; stexError = ''; stexRanges.clear(); selectedStexRange = ''; selectedStexPlatform = '';
+      platforms.clear(); 
+      mkRanges.clear();
+      isStexLoading = true; 
+      stexError = ''; 
+      stexRanges.clear(); 
+      selectedStexRange = ''; 
+      selectedStexPlatform = '';
       notifyListeners();
 
       final res = await ApiService.getStexLiveAccess(activeApiKey);
@@ -300,59 +331,76 @@ class AppState extends ChangeNotifier {
   }
 
   Future<String?> requestNumber(String customRange) async {
-    loadingServer = selectedServer; // Set loading hanya untuk server ini
+    loadingServer = selectedServer; // Nyalakan loading
     notifyListeners();
     String? errorMsg;
 
-    if (selectedServer == 'Lamix' || selectedServer == 'Nexor') {
-      final res = await ApiService.getBackendNumber(token, selectedServer.toLowerCase());
-      if (res != null && res['number'] != null) {
-        activeNumbers.insert(0, ActiveNumber(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          server: selectedServer, number: res['number'], range: 'Auto Pool',
-          status: 'pending', expiresAt: DateTime.now().add(const Duration(days: 365)),
-        ));
-        Clipboard.setData(ClipboardData(text: res['number']));
-        startPolling();
-      } else if (res != null && res['error'] != null) {
-        errorMsg = res['error'];
-      }
-    } else {
-      String rangeToUse = customRange.isNotEmpty ? customRange : 
-                          (selectedServer == 'ZebraSMS' ? selectedRange : 
-                          (selectedServer == 'MKNetwork' ? selectedMkRange : selectedStexRange.replaceAll('XXX', '')));
-      
-      if (rangeToUse.isEmpty) { loadingServer = null; notifyListeners(); return "Range cannot be empty"; }
+    try {
+      if (selectedServer == 'Lamix' || selectedServer == 'Nexor') {
+        final res = await ApiService.getBackendNumber(token, selectedServer.toLowerCase());
+        
+        if (res != null && res['number'] != null) {
+          activeNumbers.insert(0, ActiveNumber(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            server: selectedServer, 
+            number: res['number'], 
+            range: 'Auto Pool',
+            status: 'pending', 
+            expiresAt: DateTime.now().add(const Duration(days: 365)),
+          ));
+          Clipboard.setData(ClipboardData(text: res['number']));
+          startPolling();
+        } else if (res != null && res['error'] != null) {
+          errorMsg = res['error'];
+        } else {
+          errorMsg = "Unknown error occurred.";
+        }
+      } else {
+        String rangeToUse = customRange.isNotEmpty ? customRange : 
+                            (selectedServer == 'ZebraSMS' ? selectedRange : 
+                            (selectedServer == 'MKNetwork' ? selectedMkRange : selectedStexRange.replaceAll('XXX', '')));
+        
+        if (rangeToUse.isEmpty) { 
+          loadingServer = null; 
+          notifyListeners(); 
+          return "Range cannot be empty"; 
+        }
 
-      if (selectedServer == 'ZebraSMS') {
-        final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
-        if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
-          final row = res['data']['rows'][0];
-          activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'ZebraSMS', number: row['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
-          Clipboard.setData(ClipboardData(text: row['number']));
-          startPolling();
-        } else { errorMsg = "Failed to get Zebra number"; }
-      } else if (selectedServer == 'MKNetwork') {
-        final res = await ApiService.requestMkNumber(activeApiKey, rangeToUse);
-        if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
-          final data = res['data'];
-          activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'MKNetwork', number: data['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(Duration(seconds: data['seconds_remaining'] ?? 900)), requestId: data['request_id']));
-          Clipboard.setData(ClipboardData(text: data['number']));
-          startPolling();
-        } else { errorMsg = "Failed to get MK number"; }
-      } else if (selectedServer == 'StexSMS') {
-        final res = await ApiService.requestStexNumber(activeApiKey, rangeToUse);
-        if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
-          final data = res['data'];
-          activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'StexSMS', number: data['full_number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
-          Clipboard.setData(ClipboardData(text: data['full_number']));
-          startPolling();
-        } else { errorMsg = "Failed to get Stex number"; }
+        if (selectedServer == 'ZebraSMS') {
+          final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
+          if (res != null && res['meta'] != null && res['meta']['code'] == 0) {
+            final row = res['data']['rows'][0];
+            activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'ZebraSMS', number: row['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
+            Clipboard.setData(ClipboardData(text: row['number']));
+            startPolling();
+          } else { errorMsg = "Failed to get Zebra number"; }
+        } else if (selectedServer == 'MKNetwork') {
+          final res = await ApiService.requestMkNumber(activeApiKey, rangeToUse);
+          if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
+            final data = res['data'];
+            activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'MKNetwork', number: data['number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(Duration(seconds: data['seconds_remaining'] ?? 900)), requestId: data['request_id']));
+            Clipboard.setData(ClipboardData(text: data['number']));
+            startPolling();
+          } else { errorMsg = "Failed to get MK number"; }
+        } else if (selectedServer == 'StexSMS') {
+          final res = await ApiService.requestStexNumber(activeApiKey, rangeToUse);
+          if (res != null && res['meta'] != null && res['meta']['code'] == 200) {
+            final data = res['data'];
+            activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'StexSMS', number: data['full_number'], range: rangeToUse, status: 'pending', expiresAt: DateTime.now().add(const Duration(minutes: 20))));
+            Clipboard.setData(ClipboardData(text: data['full_number']));
+            startPolling();
+          } else { errorMsg = "Failed to get Stex number"; }
+        }
       }
+    } catch (e) {
+      errorMsg = "System Error: ${e.toString()}";
+    } finally {
+      // BLOK FINALLY PASTI DIJALANKAN APAPUN YANG TERJADI
+      loadingServer = null; 
+      notifyListeners(); 
+      _saveSession();
     }
     
-    loadingServer = null; // Reset loading
-    notifyListeners(); _saveSession();
     return errorMsg;
   }
 
@@ -364,6 +412,7 @@ class AppState extends ChangeNotifier {
       bool hasPendingBackend = false;
       bool hasPendingStandalone = false;
 
+      // 1. POLLING BACKEND (Lamix & Nexor)
       if (isLoggedIn && activeNumbers.any((n) => ['Lamix', 'Nexor'].contains(n.server) && n.status == 'pending')) {
         hasPendingBackend = true;
         final backendRes = await ApiService.checkBackendOtp(token);
@@ -380,6 +429,7 @@ class AppState extends ChangeNotifier {
         }
       }
 
+      // 2. POLLING STANDALONE (Zebra)
       final zebraPending = activeNumbers.where((n) => n.server == 'ZebraSMS' && n.status == 'pending').toList();
       if (zebraPending.isNotEmpty) {
         hasPendingStandalone = true;
@@ -397,6 +447,7 @@ class AppState extends ChangeNotifier {
         }
       }
 
+      // 3. POLLING STANDALONE (MK)
       final mkPending = activeNumbers.where((n) => n.server == 'MKNetwork' && n.status == 'pending' && n.requestId != null).toList();
       if (mkPending.isNotEmpty) {
         hasPendingStandalone = true;
@@ -417,6 +468,7 @@ class AppState extends ChangeNotifier {
         }
       }
 
+      // 4. POLLING STANDALONE (Stex)
       final stexPending = activeNumbers.where((n) => n.server == 'StexSMS' && n.status == 'pending').toList();
       if (stexPending.isNotEmpty) {
         hasPendingStandalone = true;
@@ -483,13 +535,21 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void clearLogs() { liveLogs.clear(); notifyListeners(); _saveSession(); }
+  void clearLogs() { 
+    liveLogs.clear(); 
+    notifyListeners(); 
+    _saveSession(); 
+  }
 
   void setZebraPlatform(String platform) {
     selectedPlatform = platform;
     final p = platforms.firstWhere((e) => e['sender'].toString() == platform, orElse: () => platforms.isNotEmpty ? platforms[0] : <String, dynamic>{});
-    if (p.isNotEmpty) { final ranges = p['ranges']; selectedRange = (ranges is List && ranges.isNotEmpty) ? ranges[0].toString() : ''; }
-    notifyListeners(); _saveSession();
+    if (p.isNotEmpty) { 
+      final ranges = p['ranges']; 
+      selectedRange = (ranges is List && ranges.isNotEmpty) ? ranges[0].toString() : ''; 
+    }
+    notifyListeners(); 
+    _saveSession();
   }
 
   void setZebraRange(String range) { selectedRange = range; notifyListeners(); _saveSession(); }
