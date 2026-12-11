@@ -131,7 +131,8 @@ class ApiService {
     return null;
   }
 
-  static Future<bool> adminClear(String type) async {
+  // PERBAIKAN: Mengembalikan pesan sukses dari backend
+  static Future<String?> adminClear(String type) async {
     try {
       final res = await http.post(
         Uri.parse('${AppConstants.backendUrl}/admin/clear'),
@@ -139,8 +140,12 @@ class ApiService {
         body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}),
       ).timeout(_timeout);
       
-      return res.statusCode == 200;
-    } catch (e) { return false; }
+      if (res.statusCode == 200) return jsonDecode(res.body)['message'];
+      if (res.statusCode == 500) return "Error: ${jsonDecode(res.body)['error']}";
+      return "Failed to clear with status ${res.statusCode}";
+    } catch (e) { 
+      return "Connection timeout. Try again."; 
+    }
   }
 
   // ==========================================
