@@ -46,7 +46,7 @@ class _AdminScreenState extends State<AdminScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF16102A),
         title: const Text("Clear Pool?", style: TextStyle(color: Colors.white)),
-        content: Text("Remove ALL $type numbers from database? This action cannot be undone.", style: const TextStyle(color: Colors.white70)),
+        content: Text("Remove ALL $type numbers from database? This action cannot be undone.", style: TextStyle(color: Colors.white70)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
           ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text("Clear All")),
@@ -55,9 +55,14 @@ class _AdminScreenState extends State<AdminScreen> {
     );
     if (confirm == true) {
       setState(() => _loadingAction = 'clear_$type');
-      final success = await context.read<AppState>().adminClear(type);
+      final msg = await context.read<AppState>().adminClear(type);
       setState(() => _loadingAction = null);
-      if (success && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("$type Pool cleared!"), backgroundColor: VynoraTheme.success));
+      
+      if (msg != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: VynoraTheme.success));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Failed to clear pool. Check Vercel Logs."), backgroundColor: Colors.redAccent));
+      }
     }
   }
 
