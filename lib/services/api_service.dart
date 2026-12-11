@@ -6,10 +6,18 @@ class ApiService {
   static const Duration _timeout = Duration(seconds: 15);
 
   // === BACKEND VERCEL ===
-  static Future<Map<String, dynamic>?> login(String username) async {
+  static Future<Map<String, dynamic>?> login(String username, String password) async {
     try {
-      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/login'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'username': username})).timeout(_timeout);
+      final res = await http.post(
+        Uri.parse('${AppConstants.backendUrl}/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'username': username, 'password': password}),
+      ).timeout(_timeout);
+      
       if (res.statusCode == 200) return jsonDecode(res.body);
+      if (res.statusCode == 401) return {'error': 'Incorrect password'};
+      if (res.statusCode == 403) return {'error': 'Account suspended'};
+      if (res.statusCode == 400) return {'error': 'Invalid input'};
     } catch (e) { return null; }
     return null;
   }
