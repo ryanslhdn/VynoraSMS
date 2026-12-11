@@ -24,7 +24,7 @@ class SupportScreen extends StatelessWidget {
               const SizedBox(height: 20),
               const Text("Help & Support", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text("Hubungi kami jika mengalami kendala", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
+              const Text("Contact us if you experience any issues.", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
               const SizedBox(height: 40),
 
               _buildSupportCard(
