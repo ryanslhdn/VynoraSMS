@@ -6,15 +6,23 @@ import 'screens/login_screen.dart';
 import 'utils/theme.dart';
 
 void main() {
-  runApp(ChangeNotifierProvider(create: (_) => AppState(), child: const VynoraApp()));
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AppState(),
+      child: const VynoraApp(),
+    ),
+  );
 }
 
 class VynoraApp extends StatelessWidget {
   const VynoraApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Vynora SMS',
+      debugShowCheckedModeBanner: false,
       theme: VynoraTheme.darkTheme,
       home: Consumer<AppState>(
         builder: (context, state, _) {
