@@ -11,63 +11,70 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _userCtrl = TextEditingController();
-  bool _loading = false;
 
   void _login() async {
     if (_userCtrl.text.trim().isEmpty) return;
-    setState(() => _loading = true);
     final appState = context.read<AppState>();
     final success = await appState.login(_userCtrl.text.trim());
-    setState(() => _loading = false);
     if (!success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Login failed. Check connection.")));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Login failed. Check connection or username."), backgroundColor: Colors.redAccent));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0518),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.person, size: 80, color: VynoraTheme.primaryLight),
-              const SizedBox(height: 24),
-              const Text("Welcome to Vynora SMS", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              const Text("Enter a unique username to continue", style: TextStyle(color: VynoraTheme.textSecondary)),
-              const SizedBox(height: 32),
-              TextField(
-                controller: _userCtrl,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  hintText: "Username (e.g. budi_sms)",
-                  hintStyle: const TextStyle(color: VynoraTheme.textMuted),
-                  filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                  prefixIcon: const Icon(Icons.alternate_email, color: VynoraTheme.primaryLight),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF130A26), Color(0xFF0A0518), Color(0xFF05020D)]),
+        ),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 80, height: 80,
+                  decoration: BoxDecoration(gradient: VynoraTheme.primaryGradient, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 10))]),
+                  child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900))),
                 ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _login,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: VynoraTheme.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                const SizedBox(height: 32),
+                const Text("Welcome to Vynora", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                const Text("Enter your username to access the hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
+                const SizedBox(height: 40),
+                TextField(
+                  controller: _userCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: "Username (e.g. budi_sms)",
+                    hintStyle: const TextStyle(color: VynoraTheme.textMuted),
+                    prefixIcon: const Icon(Icons.person_outline, color: VynoraTheme.primaryLight),
+                    filled: true, fillColor: Colors.white.withOpacity(0.05),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 20),
                   ),
-                  child: _loading 
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text("LOGIN / REGISTER", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  onSubmitted: (_) => _login(),
                 ),
-              )
-            ],
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity, height: 54,
+                  child: ElevatedButton(
+                    onPressed: appState.isLoading ? null : _login,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: VynoraTheme.primary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 8, shadowColor: VynoraTheme.primary.withOpacity(0.5),
+                    ),
+                    child: appState.isLoading 
+                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Text("LOGIN / REGISTER", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1.2)),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
