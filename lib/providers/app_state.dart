@@ -21,7 +21,10 @@ class AppState extends ChangeNotifier {
   String customStexKey = '';
 
   List<String> notifications = [];
-  bool isLoading = false;
+  
+  // PERBAIKAN: String pengganti isLoading agar terisolasi per server
+  String? loadingServer; 
+  
   List<OtpLog> liveLogs = [];
   List<ActiveNumber> activeNumbers = [];
   
@@ -106,13 +109,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     if (isLoggedIn) {
-      await syncBackendNumbers(); // TARIK DATA TERTINGGAL DARI SERVER
+      await syncBackendNumbers();
       _fetchNotifications();
       startPolling();
     }
   }
 
-  // FITUR BARU: Sinkronisasi nomor backend yang tertinggal
   Future<void> syncBackendNumbers() async {
     final res = await ApiService.getActiveBackendNumbers(token);
     if (res != null) {
@@ -155,9 +157,9 @@ class AppState extends ChangeNotifier {
   }
 
   Future<bool> login(String user) async {
-    isLoading = true; notifyListeners();
+    loadingServer = 'auth'; notifyListeners();
     final res = await ApiService.login(user);
-    isLoading = false;
+    loadingServer = null;
     
     if (res != null && res['token'] != null) {
       username = res['username'];
@@ -166,7 +168,7 @@ class AppState extends ChangeNotifier {
       isLoggedIn = true;
       await _saveSession();
       notifyListeners();
-      await syncBackendNumbers(); // Sync saat login
+      await syncBackendNumbers();
       _fetchNotifications();
       startPolling();
       return true;
@@ -298,7 +300,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<String?> requestNumber(String customRange) async {
-    isLoading = true;
+    loadingServer = selectedServer; // Set loading hanya untuk server ini
     notifyListeners();
     String? errorMsg;
 
@@ -313,14 +315,14 @@ class AppState extends ChangeNotifier {
         Clipboard.setData(ClipboardData(text: res['number']));
         startPolling();
       } else if (res != null && res['error'] != null) {
-        errorMsg = res['error']; // Tangkap error dari backend
+        errorMsg = res['error'];
       }
     } else {
       String rangeToUse = customRange.isNotEmpty ? customRange : 
                           (selectedServer == 'ZebraSMS' ? selectedRange : 
                           (selectedServer == 'MKNetwork' ? selectedMkRange : selectedStexRange.replaceAll('XXX', '')));
       
-      if (rangeToUse.isEmpty) { isLoading = false; notifyListeners(); return "Range cannot be empty"; }
+      if (rangeToUse.isEmpty) { loadingServer = null; notifyListeners(); return "Range cannot be empty"; }
 
       if (selectedServer == 'ZebraSMS') {
         final res = await ApiService.requestZebraNumber(activeApiKey, rangeToUse);
@@ -349,7 +351,8 @@ class AppState extends ChangeNotifier {
       }
     }
     
-    isLoading = false; notifyListeners(); _saveSession();
+    loadingServer = null; // Reset loading
+    notifyListeners(); _saveSession();
     return errorMsg;
   }
 
@@ -361,7 +364,6 @@ class AppState extends ChangeNotifier {
       bool hasPendingBackend = false;
       bool hasPendingStandalone = false;
 
-      // Cek apakah butuh hit backend (hanya jika ada nomor backend yang pending)
       if (isLoggedIn && activeNumbers.any((n) => ['Lamix', 'Nexor'].contains(n.server) && n.status == 'pending')) {
         hasPendingBackend = true;
         final backendRes = await ApiService.checkBackendOtp(token);
@@ -378,7 +380,6 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // Cek Standalone
       final zebraPending = activeNumbers.where((n) => n.server == 'ZebraSMS' && n.status == 'pending').toList();
       if (zebraPending.isNotEmpty) {
         hasPendingStandalone = true;
@@ -469,7 +470,6 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
-  // FIX BUG MEMORY LEAK: Hapus di backend juga saat clear all
   void clearActiveNumbers() async {
     final numbersToClear = activeNumbers.where((e) => e.server == selectedServer).toList();
     activeNumbers.removeWhere((e) => e.server == selectedServer);
