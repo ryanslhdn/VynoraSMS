@@ -72,19 +72,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildHeader(BuildContext context, AppState appState) {
     return Row(
       children: [
-        // Logo V
         Container(
-          width: 52, height: 52,
+          width: 62, height: 62,
           decoration: BoxDecoration(
             gradient: VynoraTheme.primaryGradient,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.35), blurRadius: 15, offset: const Offset(0, 4))],
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: [BoxShadow(color: VynoraTheme.primary.withOpacity(0.35), blurRadius: 18, offset: const Offset(0, 5))],
           ),
-          child: const Center(child: Text("V", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900))),
+          child: const Center(child: Text('V', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900))),
         ),
-        const SizedBox(width: 12),
-        
-        // Text Area (Menggunakan Expanded dan Flexible agar tidak overflow)
+        const SizedBox(width: 13),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,87 +89,81 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Row(
                 children: [
                   Flexible(
-                    child: Text(
-                      "Hi, ${appState.username}", 
-                      maxLines: 1, 
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)
-                    ),
+                    child: Text('Hi, ${appState.username}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
                   ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.verified, color: Colors.blueAccent, size: 16),
+                  const SizedBox(width: 5),
+                  const Icon(Icons.verified, color: Color(0xFF3B82F6), size: 17),
                 ],
               ),
-              const SizedBox(height: 2),
-              const Text("Vynora SMS Collection Hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 5),
+              const Text('Vynora SMS Collection Hub', maxLines: 2, style: TextStyle(color: Color(0xFFA5A2C4), fontSize: 11, height: 1.3)),
             ],
           ),
         ),
         const SizedBox(width: 8),
+        _headerAction(
+          icon: Icons.notifications_rounded,
+          badge: appState.notifications.isNotEmpty ? appState.notifications.length.toString() : null,
+          onTap: () => _showNotifications(appState),
+        ),
+        const SizedBox(width: 8),
         
-        // Action Buttons (Notif, Admin, Settings)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 1. Notifikasi
-            GestureDetector(
-              onTap: () => _showNotifications(appState),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const Icon(Icons.notifications_rounded, color: Colors.white, size: 20),
-                    if (appState.notifications.isNotEmpty)
-                      Positioned(
-                        top: -4, right: -4,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
-                          child: Text("${appState.notifications.length}", style: const TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
+        // TOMBOL ADMIN
+        if (appState.isAdmin) ...[
+          _headerAction(
+            icon: Icons.admin_panel_settings_rounded,
+            color: Colors.redAccent,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+          ),
+          const SizedBox(width: 8),
+        ],
 
-            // 2. TOMBOL ADMIN (Hanya muncul jika isAdmin == true)
-            if (appState.isAdmin) ...[
-              GestureDetector(
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.redAccent.withOpacity(0.4))),
-                  child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.redAccent, size: 20),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-
-            // 3. Settings
-            GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))),
-                child: const Icon(Icons.settings_rounded, color: Colors.white, size: 20),
-              ),
-            ),
-          ],
+        _headerAction(
+          icon: Icons.settings_rounded,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
         ),
       ],
     );
   }
 
-  // ... (Sisa fungsi di bawah ini SAMA PERSIS dengan kode sebelumnya, tidak ada yang diubah) ...
+  Widget _headerAction({required IconData icon, required VoidCallback onTap, String? badge, Color? color}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 45, height: 45,
+        decoration: BoxDecoration(
+          color: const Color(0xFF17132D),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: color != null ? color.withOpacity(0.3) : VynoraTheme.primary.withOpacity(0.22)),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Icon(icon, color: color ?? Colors.white, size: 22),
+            if (badge != null)
+              Positioned(
+                top: -5, right: -5,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(color: Color(0xFFEF334E), shape: BoxShape.circle),
+                  child: Text(badge, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildServerSelector(AppState appState) {
     return Container(
       padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(color: const Color(0xFF151128), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white.withOpacity(0.09))),
+      decoration: BoxDecoration(
+        color: const Color(0xFF151128),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withOpacity(0.09)),
+      ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -219,6 +210,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildBackendPanel(AppState appState) {
     final isCurrentLoading = appState.loadingServer == appState.selectedServer;
     final isLamix = appState.selectedServer == 'Lamix';
+    
+    // Warna Nexor UNGU, Lamix CYAN
     final color = isLamix ? const Color(0xFF00BCD4) : const Color(0xFF8B5CF6);
     final icon = isLamix ? Icons.terminal : Icons.hub_rounded;
 
@@ -284,10 +277,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.zero,
-                backgroundColor: Colors.transparent,
-                disabledBackgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
+                padding: EdgeInsets.zero, backgroundColor: Colors.transparent,
+                disabledBackgroundColor: Colors.transparent, shadowColor: Colors.transparent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
               ),
               child: Ink(
@@ -310,183 +301,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 17),
                           ],
                         ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ... (Fungsi Zebra, MK, Stex, Active Numbers, Live Logs, Picker, dll) ...
-  
-  Widget _buildZebraSenderField(AppState appState) => _buildPickerField(
-        label: "SENDER ID",
-        hintText: appState.platforms.isEmpty ? "Loading..." : "Tap to select",
-        currentDisplay: appState.selectedPlatform.isNotEmpty ? appState.selectedPlatform : "Not selected",
-        onTap: appState.platforms.isEmpty ? null : () async {
-          final picked = await _showPicker(
-            title: "Select Sender ID",
-            items: appState.platforms,
-            titleBuilder: (i) => i['sender']?.toString() ?? 'Unknown',
-            subtitleBuilder: (i) { final r = i['ranges']; return (r is List && r.isNotEmpty) ? '${r.length} ranges' : 'No ranges'; },
-            valueOf: (i) => i['sender']?.toString() ?? '',
-            currentValue: appState.selectedPlatform,
-          );
-          if (picked != null && picked.isNotEmpty) appState.setZebraPlatform(picked);
-        },
-      );
-
-  Widget _buildZebraRangeField(AppState appState) {
-    final sp = appState.platforms.firstWhere((p) => p['sender']?.toString() == appState.selectedPlatform, orElse: () => <String, dynamic>{});
-    final ranges = (sp['ranges'] is List) ? List<dynamic>.from(sp['ranges']) : <dynamic>[];
-    return _buildPickerField(
-      label: "RANGE",
-      hintText: ranges.isEmpty ? "Select sender first" : "Tap to select range",
-      currentDisplay: appState.selectedRange.isNotEmpty ? appState.selectedRange : "Not selected",
-      onTap: ranges.isEmpty ? null : () async {
-        final picked = await _showPicker(
-          title: "Select Range",
-          items: ranges.map((r) => {'range': r.toString()}).toList(),
-          titleBuilder: (i) => i['range']?.toString() ?? 'Unknown',
-          valueOf: (i) => i['range']?.toString() ?? '',
-          currentValue: appState.selectedRange,
-        );
-        if (picked != null && picked.isNotEmpty) appState.setZebraRange(picked);
-      },
-    );
-  }
-
-  Widget _buildMkRangeField(AppState appState) {
-    if (appState.isMkLoading) return _buildLoadingState();
-    if (appState.mkError.isNotEmpty) return _buildErrorState(appState.mkError);
-    if (appState.mkRanges.isEmpty) return _buildEmptyState("No ranges available");
-
-    return _buildPickerField(
-      label: "RANGE",
-      hintText: "Tap to select",
-      currentDisplay: appState.selectedMkRange.isNotEmpty ? appState.selectedMkRange : "Not selected",
-      onTap: () async {
-        final picked = await _showPicker(
-          title: "Select Range (${appState.mkRanges.length})",
-          items: appState.mkRanges,
-          titleBuilder: (i) => i['country']?.toString() ?? i['range']?.toString() ?? 'Unknown',
-          subtitleBuilder: (i) {
-            final op = i['operator']?.toString() ?? '';
-            final p = i['supported_platforms'];
-            String ps = '';
-            if (i['all_platforms'] == true) { ps = 'All'; } else if (p is List && p.isNotEmpty) { ps = p.join(', '); }
-            return [op, ps].where((s) => s.isNotEmpty).join(' • ');
-          },
-          trailingBuilder: (i) => (i['health']?.toString() ?? '').toUpperCase(),
-          dotColorBuilder: (i) {
-            final h = i['health']?.toString() ?? 'idle';
-            return h == 'excellent' ? const Color(0xFF10B981) : h == 'good' ? const Color(0xFF3B82F6) : VynoraTheme.textMuted;
-          },
-          valueOf: (i) => i['range']?.toString() ?? '',
-          currentValue: appState.selectedMkRange,
-        );
-        if (picked != null && picked.isNotEmpty) appState.setMkRange(picked);
-      },
-    );
-  }
-
-  Widget _buildStexRangeField(AppState appState) {
-    if (appState.isStexLoading) return _buildLoadingState();
-    if (appState.stexError.isNotEmpty) return _buildErrorState(appState.stexError);
-    if (appState.stexRanges.isEmpty) return _buildEmptyState("No ranges available");
-
-    return _buildPickerField(
-      label: "SENDER / RANGE",
-      hintText: "Tap to select",
-      currentDisplay: appState.selectedStexRange.isNotEmpty ? "${appState.selectedStexPlatform} - ${appState.selectedStexRange}" : "Not selected",
-      onTap: () async {
-        final picked = await _showPicker(
-          title: "Select Stex Range (${appState.stexRanges.length})",
-          items: appState.stexRanges,
-          titleBuilder: (i) => i['sid']?.toString() ?? 'Unknown',
-          subtitleBuilder: (i) => i['range']?.toString() ?? '',
-          valueOf: (i) => i['range']?.toString() ?? '',
-          currentValue: appState.selectedStexRange,
-        );
-        if (picked != null && picked.isNotEmpty) {
-          final item = appState.stexRanges.firstWhere((e) => e['range'] == picked);
-          appState.setStexPlatform(item['sid'], picked);
-        }
-      },
-    );
-  }
-
-  Widget _buildPickerField({required String label, required String hintText, required String currentDisplay, required VoidCallback? onTap}) {
-    final hasValue = currentDisplay != 'Not selected' && currentDisplay != 'Loading...';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.08))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-          const SizedBox(height: 8),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(color: onTap == null ? Colors.black26 : Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.1))),
-              child: Row(
-                children: [
-                  Expanded(child: Text(hasValue ? currentDisplay : hintText, style: TextStyle(color: hasValue ? Colors.white : VynoraTheme.textMuted, fontSize: 14, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
-                  if (onTap != null) const Icon(Icons.keyboard_arrow_down, color: VynoraTheme.primaryLight, size: 20) else const Icon(Icons.lock_outline, color: VynoraTheme.textMuted, size: 16),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStandaloneRangeInput(AppState appState) {
-    final isCurrentLoading = appState.loadingServer == appState.selectedServer;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(0.08))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text("CUSTOM RANGE (OPTIONAL)", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _rangeController,
-            style: const TextStyle(color: Colors.white, fontSize: 14, fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              hintText: appState.selectedServer == 'ZebraSMS' ? appState.selectedRange : appState.selectedServer == 'MKNetwork' ? appState.selectedMkRange : appState.selectedStexRange,
-              hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 13), 
-              prefixIcon: const Icon(Icons.tag, color: VynoraTheme.textSecondary, size: 20),
-              filled: true, fillColor: Colors.black26, 
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), 
-              contentPadding: const EdgeInsets.symmetric(vertical: 16),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity, height: 54,
-            child: ElevatedButton(
-              onPressed: isCurrentLoading ? null : () async {
-                final err = await appState.requestNumber(_rangeController.text.trim());
-                if (err != null && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent));
-                }
-              },
-              style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
-              child: Ink(
-                decoration: BoxDecoration(gradient: isCurrentLoading ? null : VynoraTheme.primaryGradient, color: isCurrentLoading ? Colors.white10 : null, borderRadius: BorderRadius.circular(14), boxShadow: isCurrentLoading ? null : [BoxShadow(color: VynoraTheme.primary.withOpacity(0.4), blurRadius: 15, offset: const Offset(0, 5))]),
-                child: Center(
-                  child: isCurrentLoading
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
-                      : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.bolt, color: Colors.white, size: 22), SizedBox(width: 8), Text("GET NUMBER", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))]),
                 ),
               ),
             ),
@@ -536,6 +350,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // === KARTU OTP YANG SUDAH DIKECILKAN (TIDAK MEMENUHI LAYAR) ===
   Widget _buildNumberCard(AppState appState, ActiveNumber n) {
     final hasOtp = n.otp.isNotEmpty;
     final isPending = n.status == 'pending' && !n.isExpired;
@@ -562,94 +377,83 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Color glowColor = hasOtp ? (isExpired ? const Color(0xFFF59E0B) : const Color(0xFF10B981)) : VynoraTheme.primary;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14), // Padding kecil (ringkas)
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [glowColor.withOpacity(0.08), const Color(0xFF130A26).withOpacity(0.9)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: glowColor.withOpacity(0.5), width: 1.5),
-        boxShadow: [BoxShadow(color: glowColor.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))],
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [glowColor.withOpacity(0.08), const Color(0xFF130A26).withOpacity(0.9)]),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: glowColor.withOpacity(0.4), width: 1.5),
+        boxShadow: [BoxShadow(color: glowColor.withOpacity(0.08), blurRadius: 15, offset: const Offset(0, 8))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // BARIS 1: Status & Tombol Close
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: statusColor.withOpacity(0.15), borderRadius: BorderRadius.circular(20)),
-                child: Row(children: [_buildPulseDot(statusColor, isPending), const SizedBox(width: 6), Text(statusLabel, style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1))]),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: statusColor.withOpacity(0.15), borderRadius: BorderRadius.circular(6)),
+                child: Row(children: [_buildPulseDot(statusColor, isPending), const SizedBox(width: 6), Text(statusLabel, style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1))]),
               ),
               Row(
                 children: [
                   if (isPending && !isBackend) ...[
-                    const Icon(Icons.timer_outlined, color: Color(0xFF3B82F6), size: 14),
+                    const Icon(Icons.timer_outlined, color: Color(0xFF3B82F6), size: 12),
                     const SizedBox(width: 4),
-                    Text(timerText, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 12, fontWeight: FontWeight.bold)),
-                    const SizedBox(width: 12),
+                    Text(timerText, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                    const SizedBox(width: 10),
                   ],
-                  GestureDetector(onTap: () => appState.deleteActiveNumber(n.id), child: const Icon(Icons.close, color: VynoraTheme.textMuted, size: 22)),
+                  GestureDetector(onTap: () => appState.deleteActiveNumber(n.id), child: const Icon(Icons.close, color: VynoraTheme.textMuted, size: 16)),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          const Text("Your Number", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
+          
+          // BARIS 2: Label & Nomor
+          const Text("Your Number", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(child: Text(n.number, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 0.5))), 
+              Expanded(child: Text(n.number, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'monospace'))), 
               _buildCopyChip(n.number)
             ]
           ),
-          const SizedBox(height: 16),
-          Divider(color: Colors.white.withOpacity(0.1), height: 1),
-          const SizedBox(height: 16),
-          const Text("Verification Code", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          
+          // Garis Pemisah
+          Divider(color: Colors.white.withOpacity(0.08), height: 1),
+          const SizedBox(height: 12),
+          
+          // BARIS 3: Label & OTP
+          const Text("Verification Code", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 4),
           
           if (hasOtp)
             Row(
               children: [
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(color: glowColor.withOpacity(0.08), borderRadius: BorderRadius.circular(12), border: Border.all(color: glowColor.withOpacity(0.3))),
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(n.otp, style: TextStyle(color: glowColor, fontSize: 26, fontWeight: FontWeight.bold, letterSpacing: 6))),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(color: glowColor.withOpacity(0.08), borderRadius: BorderRadius.circular(8), border: Border.all(color: glowColor.withOpacity(0.3))),
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(n.otp, style: TextStyle(color: glowColor, fontSize: 20, fontWeight: FontWeight.w900, fontFamily: 'monospace', letterSpacing: 4))),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 _buildCopyChip(n.otp, isOtp: true),
               ],
             )
           else if (isPending)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(12)),
-              child: const Center(child: Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14, fontStyle: FontStyle.italic))),
-            )
+            const Padding(padding: EdgeInsets.symmetric(vertical: 2), child: Text("Waiting for SMS...", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 12, fontStyle: FontStyle.italic)))
           else
-            const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 14, fontStyle: FontStyle.italic))),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 2), child: Text("No OTP received", style: TextStyle(color: Colors.redAccent, fontSize: 12, fontStyle: FontStyle.italic))),
 
+          // BARIS 4: Full SMS
           if (hasOtp && n.fullSms.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14), 
-              decoration: BoxDecoration(color: Colors.black.withOpacity(0.3), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withOpacity(0.05))), 
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.info, color: VynoraTheme.textSecondary, size: 16),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(n.fullSms, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 12, height: 1.4))),
-                ],
-              )
-            ),
+            const SizedBox(height: 10),
+            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white.withOpacity(0.05))), child: Text(n.fullSms, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis)),
           ],
         ],
       ),
@@ -663,29 +467,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(width: 4, height: 20, decoration: BoxDecoration(color: VynoraTheme.primaryLight, borderRadius: BorderRadius.circular(2))),
-                const SizedBox(width: 8),
-                const Text("Live Logs", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(width: 8),
-                if (appState.liveLogs.isNotEmpty) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.15), borderRadius: BorderRadius.circular(10)), child: Text("${appState.liveLogs.length}", style: const TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold))),
-              ],
-            ),
+            Row(children: [
+              Container(width: 4, height: 20, decoration: BoxDecoration(color: VynoraTheme.primaryLight, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(width: 8),
+              const Text("Live Logs", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(width: 8),
+              if (appState.liveLogs.isNotEmpty) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.15), borderRadius: BorderRadius.circular(10)), child: Text("${appState.liveLogs.length}", style: const TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold))),
+            ]),
             if (appState.liveLogs.isNotEmpty) 
-              GestureDetector(
-                onTap: () => appState.clearLogs(), 
-                child: Row(
-                  children: const [
-                    Text("View All", style: TextStyle(color: VynoraTheme.primaryLight, fontSize: 13, fontWeight: FontWeight.bold)),
-                    SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_rounded, color: VynoraTheme.primaryLight, size: 18),
-                  ],
-                ),
-              ),
+              GestureDetector(onTap: () => appState.clearLogs(), child: Row(children: const [Text("View All", style: TextStyle(color: VynoraTheme.primaryLight, fontSize: 13, fontWeight: FontWeight.bold)), SizedBox(width: 4), Icon(Icons.arrow_forward_rounded, color: VynoraTheme.primaryLight, size: 18)])),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         if (appState.liveLogs.isEmpty)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 30),
@@ -698,33 +491,132 @@ class _DashboardScreenState extends State<DashboardScreen> {
             itemBuilder: (context, index) {
               final log = appState.liveLogs[index];
               return Container(
-                margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: const Color(0xFF16102A), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05))),
+                margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFF16102A), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withOpacity(0.05))),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10), 
-                      decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.15), shape: BoxShape.circle), 
-                      child: const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20)
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start, 
-                        children: [
-                          Text(log.number, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)), 
-                          const SizedBox(height: 4), 
-                          Text("${log.server} • ${log.time}", style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 11))
-                        ]
-                      )
-                    ),
-                    Text(log.pureOtp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                    Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.15), shape: BoxShape.circle), child: const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 16)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(log.number, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, fontFamily: 'monospace')), const SizedBox(height: 2), Text("${log.server} • ${log.time}", style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 10))])),
+                    Text(log.pureOtp, style: const TextStyle(color: Color(0xFF10B981), fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'monospace', letterSpacing: 1)),
                   ],
                 ),
               );
             },
           ),
       ],
+    );
+  }
+
+  Widget _buildZebraSenderField(AppState appState) => _buildPickerField(
+        label: "SENDER ID", hintText: appState.platforms.isEmpty ? "Loading..." : "Tap to select", currentDisplay: appState.selectedPlatform.isNotEmpty ? appState.selectedPlatform : "Not selected",
+        onTap: appState.platforms.isEmpty ? null : () async {
+          final picked = await _showPicker(title: "Select Sender ID", items: appState.platforms, titleBuilder: (i) => i['sender']?.toString() ?? 'Unknown', subtitleBuilder: (i) { final r = i['ranges']; return (r is List && r.isNotEmpty) ? '${r.length} ranges' : 'No ranges'; }, valueOf: (i) => i['sender']?.toString() ?? '', currentValue: appState.selectedPlatform);
+          if (picked != null && picked.isNotEmpty) appState.setZebraPlatform(picked);
+        },
+      );
+
+  Widget _buildZebraRangeField(AppState appState) {
+    final sp = appState.platforms.firstWhere((p) => p['sender']?.toString() == appState.selectedPlatform, orElse: () => <String, dynamic>{});
+    final ranges = (sp['ranges'] is List) ? List<dynamic>.from(sp['ranges']) : <dynamic>[];
+    return _buildPickerField(
+      label: "RANGE", hintText: ranges.isEmpty ? "Select sender first" : "Tap to select range", currentDisplay: appState.selectedRange.isNotEmpty ? appState.selectedRange : "Not selected",
+      onTap: ranges.isEmpty ? null : () async {
+        final picked = await _showPicker(title: "Select Range", items: ranges.map((r) => {'range': r.toString()}).toList(), titleBuilder: (i) => i['range']?.toString() ?? 'Unknown', valueOf: (i) => i['range']?.toString() ?? '', currentValue: appState.selectedRange);
+        if (picked != null && picked.isNotEmpty) appState.setZebraRange(picked);
+      },
+    );
+  }
+
+  Widget _buildMkRangeField(AppState appState) {
+    if (appState.isMkLoading) return _buildLoadingState();
+    if (appState.mkError.isNotEmpty) return _buildErrorState(appState.mkError);
+    if (appState.mkRanges.isEmpty) return _buildEmptyState("No ranges available");
+    return _buildPickerField(
+      label: "RANGE", hintText: "Tap to select", currentDisplay: appState.selectedMkRange.isNotEmpty ? appState.selectedMkRange : "Not selected",
+      onTap: () async {
+        final picked = await _showPicker(title: "Select Range (${appState.mkRanges.length})", items: appState.mkRanges, titleBuilder: (i) => i['country']?.toString() ?? i['range']?.toString() ?? 'Unknown', subtitleBuilder: (i) { final op = i['operator']?.toString() ?? ''; final p = i['supported_platforms']; String ps = ''; if (i['all_platforms'] == true) { ps = 'All'; } else if (p is List && p.isNotEmpty) { ps = p.join(', '); } return [op, ps].where((s) => s.isNotEmpty).join(' • '); }, trailingBuilder: (i) => (i['health']?.toString() ?? '').toUpperCase(), dotColorBuilder: (i) { final h = i['health']?.toString() ?? 'idle'; return h == 'excellent' ? const Color(0xFF10B981) : h == 'good' ? const Color(0xFF3B82F6) : VynoraTheme.textMuted; }, valueOf: (i) => i['range']?.toString() ?? '', currentValue: appState.selectedMkRange);
+        if (picked != null && picked.isNotEmpty) appState.setMkRange(picked);
+      },
+    );
+  }
+
+  Widget _buildStexRangeField(AppState appState) {
+    if (appState.isStexLoading) return _buildLoadingState();
+    if (appState.stexError.isNotEmpty) return _buildErrorState(appState.stexError);
+    if (appState.stexRanges.isEmpty) return _buildEmptyState("No ranges available");
+    return _buildPickerField(
+      label: "SENDER / RANGE", hintText: "Tap to select", currentDisplay: appState.selectedStexRange.isNotEmpty ? "${appState.selectedStexPlatform} - ${appState.selectedStexRange}" : "Not selected",
+      onTap: () async {
+        final picked = await _showPicker(title: "Select Stex Range (${appState.stexRanges.length})", items: appState.stexRanges, titleBuilder: (i) => i['sid']?.toString() ?? 'Unknown', subtitleBuilder: (i) => i['range']?.toString() ?? '', valueOf: (i) => i['range']?.toString() ?? '', currentValue: appState.selectedStexRange);
+        if (picked != null && picked.isNotEmpty) { final item = appState.stexRanges.firstWhere((e) => e['range'] == picked); appState.setStexPlatform(item['sid'], picked); }
+      },
+    );
+  }
+
+  Widget _buildPickerField({required String label, required String hintText, required String currentDisplay, required VoidCallback? onTap}) {
+    final hasValue = currentDisplay != 'Not selected' && currentDisplay != 'Loading...';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withOpacity(0.06))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: VynoraTheme.textSecondary, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+          const SizedBox(height: 6),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque, onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(color: onTap == null ? Colors.black26 : Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white.withOpacity(0.08))),
+              child: Row(
+                children: [
+                  Expanded(child: Text(hasValue ? currentDisplay : hintText, style: TextStyle(color: hasValue ? Colors.white : VynoraTheme.textMuted, fontSize: 13, fontFamily: 'monospace', fontWeight: hasValue ? FontWeight.bold : FontWeight.normal), overflow: TextOverflow.ellipsis)),
+                  if (onTap != null) const Icon(Icons.keyboard_arrow_down, color: VynoraTheme.primaryLight, size: 18) else const Icon(Icons.lock_outline, color: VynoraTheme.textMuted, size: 14),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStandaloneRangeInput(AppState appState) {
+    final isCurrentLoading = appState.loadingServer == appState.selectedServer;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.06))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text("CUSTOM RANGE (OPTIONAL)", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _rangeController, style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
+            decoration: InputDecoration(
+              hintText: appState.selectedServer == 'ZebraSMS' ? appState.selectedRange : appState.selectedServer == 'MKNetwork' ? appState.selectedMkRange : appState.selectedStexRange, hintStyle: const TextStyle(color: VynoraTheme.textMuted, fontSize: 12), prefixIcon: const Icon(Icons.tag, color: VynoraTheme.textSecondary, size: 18), filled: true, fillColor: Colors.black26, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none), contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity, height: 48,
+            child: ElevatedButton(
+              onPressed: isCurrentLoading ? null : () async {
+                final err = await appState.requestNumber(_rangeController.text.trim());
+                if (err != null && context.mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.redAccent)); }
+              },
+              style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
+              child: Ink(
+                decoration: BoxDecoration(gradient: isCurrentLoading ? null : VynoraTheme.primaryGradient, color: isCurrentLoading ? Colors.white10 : null, borderRadius: BorderRadius.circular(12), boxShadow: isCurrentLoading ? null : [BoxShadow(color: const Color(0xFF8B5CF6).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]),
+                child: Center(
+                  child: isCurrentLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.bolt, color: Colors.white, size: 20), SizedBox(width: 6), Text("GET NUMBER", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1))]),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -745,67 +637,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), shape: BoxShape.circle), child: const Icon(Icons.campaign_rounded, color: Color(0xFF60A5FA), size: 20)),
-                      const SizedBox(width: 12),
-                      const Text("Notifications", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  if (appState.notifications.isNotEmpty)
-                    GestureDetector(
-                      onTap: () { appState.clearNotifications(); Navigator.pop(ctx); },
-                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: const Text("Clear All", style: TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.bold))),
-                    )
+                  Row(children: [Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), shape: BoxShape.circle), child: const Icon(Icons.campaign_rounded, color: Color(0xFF60A5FA), size: 20)), const SizedBox(width: 12), const Text("Notifications", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))]),
+                  if (appState.notifications.isNotEmpty) GestureDetector(onTap: () { appState.clearNotifications(); Navigator.pop(ctx); }, child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: const Text("Clear All", style: TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.bold)))),
                 ],
               ),
             ),
             const Divider(color: Colors.white12, height: 1),
             Expanded(
               child: appState.notifications.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.notifications_off_outlined, size: 60, color: Colors.white.withOpacity(0.1)),
-                        const SizedBox(height: 16),
-                        const Text("No notifications yet", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 14)),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: appState.notifications.length,
-                    itemBuilder: (context, index) {
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05)),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(gradient: LinearGradient(colors: [VynoraTheme.primary.withOpacity(0.5), VynoraTheme.primaryDark.withOpacity(0.5)]), borderRadius: BorderRadius.circular(12)),
-                              child: const Icon(Icons.message_rounded, color: Colors.white, size: 18),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text("Admin Broadcast", style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 4),
-                                  Text(appState.notifications[index], style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.notifications_off_outlined, size: 60, color: Colors.white.withOpacity(0.1)), const SizedBox(height: 16), const Text("No notifications yet", style: TextStyle(color: VynoraTheme.textMuted, fontSize: 14))]))
+                : ListView.builder(padding: const EdgeInsets.all(20), itemCount: appState.notifications.length, itemBuilder: (context, index) {
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05))),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(gradient: LinearGradient(colors: [VynoraTheme.primary.withOpacity(0.5), VynoraTheme.primaryDark.withOpacity(0.5)]), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.message_rounded, color: Colors.white, size: 18)),
+                        const SizedBox(width: 14),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text("Admin Broadcast", style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)), const SizedBox(height: 4), Text(appState.notifications[index], style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4))])),
+                      ]),
+                    );
+                  }),
             ),
           ],
         ),
@@ -825,19 +676,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildCopyChip(String v, {bool isOtp = false}) => GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () { 
-          Clipboard.setData(ClipboardData(text: v)); 
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${isOtp ? 'OTP' : 'Number'} copied"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 1))); 
-        },
-        child: Container(
-          padding: const EdgeInsets.all(12), 
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05), 
-            borderRadius: BorderRadius.circular(12), 
-            border: Border.all(color: Colors.white.withOpacity(0.1))
-          ), 
-          child: Icon(Icons.copy_rounded, size: 20, color: isOtp ? const Color(0xFF10B981) : Colors.white)
-        ),
+        onTap: () { Clipboard.setData(ClipboardData(text: v)); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${isOtp ? 'OTP' : 'Number'} copied"), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 1))); },
+        child: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white.withOpacity(0.1))), child: Icon(Icons.copy_rounded, size: 16, color: isOtp ? const Color(0xFF10B981) : Colors.white)),
       );
 
   Future<String?> _showPicker({required String title, required List<Map<String, dynamic>> items, required String Function(Map<String, dynamic>) titleBuilder, String Function(Map<String, dynamic>)? subtitleBuilder, String Function(Map<String, dynamic>)? trailingBuilder, Color Function(Map<String, dynamic>)? dotColorBuilder, required String Function(Map<String, dynamic>) valueOf, String? currentValue}) {
