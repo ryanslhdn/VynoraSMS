@@ -11,20 +11,29 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _userCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  bool _obscureText = true;
 
   void _login() async {
-    if (_userCtrl.text.trim().isEmpty) return;
+    final user = _userCtrl.text.trim();
+    final pass = _passCtrl.text.trim();
+    
+    if (user.isEmpty || pass.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Username and Password cannot be empty"), backgroundColor: Colors.redAccent));
+      return;
+    }
+    
     final appState = context.read<AppState>();
-    final success = await appState.login(_userCtrl.text.trim());
-    if (!success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Login failed. Check connection or username."), backgroundColor: Colors.redAccent));
+    final error = await appState.login(user, pass);
+    
+    if (error != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.redAccent));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    // PERBAIKAN: Cek loadingServer == 'auth', bukan isLoading
     final isLoggingIn = appState.loadingServer == 'auth';
 
     return Scaffold(
@@ -46,8 +55,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 32),
                 const Text("Welcome to Vynora", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                const Text("Enter your username to access the hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
+                const Text("Enter your credentials to access the hub", style: TextStyle(color: VynoraTheme.textSecondary, fontSize: 14)),
                 const SizedBox(height: 40),
+                
+                // Username Field
                 TextField(
                   controller: _userCtrl,
                   style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -59,9 +70,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                     contentPadding: const EdgeInsets.symmetric(vertical: 20),
                   ),
+                ),
+                const SizedBox(height: 16),
+
+                // Password Field
+                TextField(
+                  controller: _passCtrl,
+                  obscureText: _obscureText,
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: "Password / PIN",
+                    hintStyle: const TextStyle(color: VynoraTheme.textMuted),
+                    prefixIcon: const Icon(Icons.lock_outline, color: VynoraTheme.primaryLight),
+                    suffixIcon: GestureDetector(
+                      onTap: () => setState(() => _obscureText = !_obscureText),
+                      child: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, color: VynoraTheme.textSecondary, size: 20),
+                    ),
+                    filled: true, fillColor: Colors.white.withOpacity(0.05),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 20),
+                  ),
                   onSubmitted: (_) => _login(),
                 ),
                 const SizedBox(height: 24),
+
                 SizedBox(
                   width: double.infinity, height: 54,
                   child: ElevatedButton(
