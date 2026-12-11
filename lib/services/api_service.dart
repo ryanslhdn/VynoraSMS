@@ -8,11 +8,7 @@ class ApiService {
   // ==========================================
   static Future<Map<String, dynamic>?> login(String username) async {
     try {
-      final res = await http.post(
-        Uri.parse('${AppConstants.backendUrl}/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'username': username}),
-      );
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/login'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'username': username}));
       if (res.statusCode == 200) return jsonDecode(res.body);
     } catch (e) { return null; }
     return null;
@@ -20,11 +16,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>?> getBackendNumber(String token, String server) async {
     try {
-      final res = await http.post(
-        Uri.parse('${AppConstants.backendUrl}/get-number'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'token': token, 'server': server}),
-      );
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/get-number'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'token': token, 'server': server}));
       if (res.statusCode == 200) return jsonDecode(res.body);
       return {'error': 'No numbers available'};
     } catch (e) { return {'error': e.toString()}; }
@@ -32,24 +24,15 @@ class ApiService {
 
   static Future<List<dynamic>?> checkBackendOtp(String token) async {
     try {
-      final res = await http.post(
-        Uri.parse('${AppConstants.backendUrl}/check-otp'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'token': token}),
-      );
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/check-otp'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'token': token}));
       if (res.statusCode == 200) return jsonDecode(res.body)['results'];
     } catch (e) { return null; }
     return null;
   }
 
-  // FITUR BARU: Hapus nomor dari antrean backend (Vercel)
   static Future<bool> deleteBackendNumber(String token, String number) async {
     try {
-      final res = await http.post(
-        Uri.parse('${AppConstants.backendUrl}/delete-number'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'token': token, 'number': number}),
-      );
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/delete-number'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'token': token, 'number': number}));
       return res.statusCode == 200;
     } catch (e) { return false; }
   }
@@ -75,21 +58,18 @@ class ApiService {
 
   static Future<bool> sendBroadcast(String message) async {
     try {
-      final res = await http.post(
-        Uri.parse('${AppConstants.backendUrl}/admin/broadcast'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'message': message}),
-      );
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/admin/broadcast'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'message': message}));
       return res.statusCode == 200;
     } catch (e) { return false; }
   }
 
-  static Future<String?> adminSync(String type, String apiKey) async {
+  // PERBAIKAN: Menghapus parameter apiKey
+  static Future<String?> adminSync(String type) async {
     try {
       final res = await http.post(
         Uri.parse('${AppConstants.backendUrl}/admin/sync'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type, 'apiKey': apiKey}),
+        body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}),
       );
       if (res.statusCode == 200) return jsonDecode(res.body)['message'];
     } catch (e) { return null; }
@@ -98,11 +78,7 @@ class ApiService {
 
   static Future<bool> adminClear(String type) async {
     try {
-      final res = await http.post(
-        Uri.parse('${AppConstants.backendUrl}/admin/clear'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}),
-      );
+      final res = await http.post(Uri.parse('${AppConstants.backendUrl}/admin/clear'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}));
       return res.statusCode == 200;
     } catch (e) { return false; }
   }
