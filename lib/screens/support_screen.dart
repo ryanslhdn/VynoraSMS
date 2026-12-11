@@ -48,7 +48,7 @@ class SupportScreen extends StatelessWidget {
                   subtitle: "Available 09:00 - 17:00 WIB",
                   icon: Icons.wechat,
                   color: const Color(0xFF25D366),
-                  onTap: () => _launchURL("https://wa.me/6281234567890"),
+                  onTap: () => _launchURL("https://wa.me/628123456789"),
                 ),
                 const SizedBox(height: 16),
 
@@ -57,7 +57,7 @@ class SupportScreen extends StatelessWidget {
                   subtitle: "support@vynora.com",
                   icon: Icons.email,
                   color: const Color(0xFFEA4335),
-                  onTap: () => _launchURL("mailto:support@vynora.com"),
+                  onTap: () => _launchURL("mailto:-"),
                 ),
               ],
             ),
