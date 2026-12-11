@@ -247,6 +247,11 @@ class AppState extends ChangeNotifier {
     return await ApiService.adminClear(type);
   }
 
+  Future<String?> adminDeleteUser(String username) async {
+    if (!isAdmin) return 'Not admin';
+    return await ApiService.deleteUser(username);
+  }
+
   Future<bool> sendBroadcast(String msg) async {
     if (!isAdmin) return false;
     return await ApiService.sendBroadcast(msg);
