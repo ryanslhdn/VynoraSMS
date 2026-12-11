@@ -106,17 +106,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
         
-        // ICON NOTIFIKASI BARU
-        if (appState.notifications.isNotEmpty)
-          GestureDetector(
-            onTap: () => _showNotifications(appState),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.3))),
-              child: Stack(
-                children: [
-                  const Icon(Icons.notifications, color: Color(0xFF60A5FA), size: 20),
+        GestureDetector(
+          onTap: () => _showNotifications(appState),
+          child: Container(
+            margin: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.3))),
+            child: Stack(
+              children: [
+                const Icon(Icons.notifications, color: Color(0xFF60A5FA), size: 20),
+                if (appState.notifications.isNotEmpty)
                   Positioned(
                     right: 0, top: 0,
                     child: Container(
@@ -125,10 +124,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Text("${appState.notifications.length}", style: const TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold)),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
           ),
+        ),
 
         if (appState.isAdmin)
           GestureDetector(
@@ -153,8 +152,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // MODAL NOTIFIKASI BARU
   void _showNotifications(AppState appState) {
+    appState.fetchNotifications(); 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -165,14 +164,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(children: [Icon(Icons.campaign, color: Color(0xFF60A5FA)), SizedBox(width: 8), Text("Notifications", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))]),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(children: [Icon(Icons.campaign, color: Color(0xFF60A5FA)), SizedBox(width: 8), Text("Notifications", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))]),
+                if (appState.notifications.isNotEmpty)
+                  GestureDetector(
+                    onTap: () {
+                      appState.clearNotifications();
+                      Navigator.pop(ctx);
+                    },
+                    child: const Text("Clear All", style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                  )
+              ],
+            ),
             const SizedBox(height: 16),
-            ...appState.notifications.map((n) => Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
-              child: Text(n, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-            )),
+            if (appState.notifications.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: Text("No notifications yet", style: TextStyle(color: VynoraTheme.textMuted))),
+              )
+            else
+              ...appState.notifications.map((n) => Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
+                child: Text(n, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+              )),
             const SizedBox(height: 20),
           ],
         ),
