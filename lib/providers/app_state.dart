@@ -16,6 +16,7 @@ class AppState extends ChangeNotifier {
   String customZebraKey = '';
   String customMkKey = '';
   String customStexKey = '';
+  String customNexorKey = '';
   String lamixToken = '';
   
   bool isLoading = false;
@@ -40,6 +41,11 @@ class AppState extends ChangeNotifier {
   bool isStexLoading = false;
   String stexError = '';
 
+  // NEXOR POOL
+  List<Map<String, dynamic>> nexorPool = [];
+  bool isNexorImporting = false;
+  String nexorError = '';
+
   // LAMIX POOL
   List<LamixNumber> lamixPool = [];
   bool isLamixImporting = false;
@@ -63,8 +69,7 @@ class AppState extends ChangeNotifier {
       for (int i = 0; i < activeNumbers.length; i++) {
         final n = activeNumbers[i];
         if (n.status == 'pending' && n.timeLeft == Duration.zero) {
-          // JANGAN EXPIRE JIKA SERVERNYA LAMIX
-          if (n.server != 'LamixSMS') {
+          if (n.server != 'LamixSMS' && n.server != 'NexorSMS') {
             activeNumbers[i] = n.copyWith(status: 'expired');
             needsUpdate = true;
           }
@@ -79,12 +84,19 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     selectedServer = prefs.getString('server') ?? 'ZebraSMS';
     
-    // API Keys
     useCustomApi = prefs.getBool('useCustomApi') ?? false;
     customZebraKey = prefs.getString('customZebraKey') ?? '';
     customMkKey = prefs.getString('customMkKey') ?? '';
     customStexKey = prefs.getString('customStexKey') ?? '';
+    customNexorKey = prefs.getString('customNexorKey') ?? '';
     lamixToken = prefs.getString('lamixToken') ?? '';
+
+    final nexorJson = prefs.getString('nexorPool');
+    if (nexorJson != null) {
+      try {
+        nexorPool = List<Map<String, dynamic>>.from(jsonDecode(nexorJson));
+      } catch (e) { nexorPool = []; }
+    }
 
     final poolJson = prefs.getString('lamixPool');
     if (poolJson != null) {
@@ -100,8 +112,7 @@ class AppState extends ChangeNotifier {
         final List<dynamic> decoded = jsonDecode(activeJson);
         activeNumbers = decoded.map((e) => ActiveNumber.fromJson(e)).toList();
         for (int i = 0; i < activeNumbers.length; i++) {
-          // JANGAN EXPIRE LAMIX SAAT LOAD
-          if (activeNumbers[i].status == 'pending' && activeNumbers[i].timeLeft == Duration.zero && activeNumbers[i].server != 'LamixSMS') {
+          if (activeNumbers[i].status == 'pending' && activeNumbers[i].timeLeft == Duration.zero && activeNumbers[i].server != 'LamixSMS' && activeNumbers[i].server != 'NexorSMS') {
             activeNumbers[i] = activeNumbers[i].copyWith(status: 'expired');
           }
         }
@@ -145,6 +156,7 @@ class AppState extends ChangeNotifier {
     await prefs.setString('liveLogs', logsJson);
     final poolJson = jsonEncode(lamixPool.map((e) => e.toJson()).toList());
     await prefs.setString('lamixPool', poolJson);
+    await prefs.setString('nexorPool', jsonEncode(nexorPool));
   }
 
   void switchServer(String server) async {
@@ -155,21 +167,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     fetchPlatforms();
     
-    if (server != 'LamixSMS' && activeNumbers.any((n) => n.server == server && n.status == 'pending')) {
+    if (server != 'LamixSMS' && server != 'NexorSMS' && activeNumbers.any((n) => n.server == server && n.status == 'pending')) {
       startPolling();
     }
   }
 
-  void updateApiSettings(bool isCustom, String zebraKey, String mkKey, String stexKey) async {
+  void updateApiSettings(bool isCustom, String zebraKey, String mkKey, String stexKey, String nexorKey) async {
     useCustomApi = isCustom;
     customZebraKey = zebraKey;
     customMkKey = mkKey;
     customStexKey = stexKey;
+    customNexorKey = nexorKey;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('useCustomApi', isCustom);
     await prefs.setString('customZebraKey', zebraKey);
     await prefs.setString('customMkKey', mkKey);
     await prefs.setString('customStexKey', stexKey);
+    await prefs.setString('customNexorKey', nexorKey);
     notifyListeners();
     fetchPlatforms();
   }
@@ -191,6 +205,9 @@ class AppState extends ChangeNotifier {
     if (selectedServer == 'StexSMS') {
       return (useCustomApi && customStexKey.isNotEmpty) ? customStexKey.trim() : AppConstants.defaultStexApiKey;
     }
+    if (selectedServer == 'NexorSMS') {
+      return (useCustomApi && customNexorKey.isNotEmpty) ? customNexorKey.trim() : AppConstants.defaultNexorApiKey;
+    }
     return '';
   }
 
@@ -203,7 +220,7 @@ class AppState extends ChangeNotifier {
 
   // =============== FETCH PLATFORMS / RANGES ===============
   Future<void> fetchPlatforms() async {
-    if (selectedServer == 'LamixSMS') { notifyListeners(); return; }
+    if (selectedServer == 'LamixSMS' || selectedServer == 'NexorSMS') { notifyListeners(); return; }
     
     if (selectedServer == 'ZebraSMS') {
       mkRanges.clear(); stexRanges.clear();
@@ -300,7 +317,7 @@ class AppState extends ChangeNotifier {
 
   // =============== REQUEST NUMBER ===============
   void requestNumber(String customRange) async {
-    if (selectedServer == 'LamixSMS') return;
+    if (selectedServer == 'LamixSMS' || selectedServer == 'NexorSMS') return;
     isLoading = true;
     notifyListeners();
 
@@ -445,13 +462,31 @@ class AppState extends ChangeNotifier {
           for (var rec in records) {
             final num = rec['number']?.toString().replaceAll(RegExp(r'[^0-9]'), '');
             if (num == null) continue;
-            
             final idx = activeNumbers.indexWhere((n) => n.number.replaceAll('+', '') == num && n.status == 'pending');
             if (idx != -1) {
               final msg = rec['content']?.toString() ?? '';
               final otp = _extractOtp(msg);
               activeNumbers[idx] = activeNumbers[idx].copyWith(status: 'success', otp: otp, fullSms: msg);
               _addLiveLog(num, otp, msg, 'LamixSMS');
+              Clipboard.setData(ClipboardData(text: otp));
+            }
+          }
+        }
+      }
+
+      // Poll Nexor
+      final nexorPending = activeNumbers.where((n) => n.server == 'NexorSMS' && n.status == 'pending').toList();
+      if (nexorPending.isNotEmpty) {
+        hasPending = true;
+        for (var n in nexorPending) {
+          final res = await ApiService.getNexorMessage(activeApiKey, n.number);
+          if (res != null && res['msg'] != null) {
+            final idx = activeNumbers.indexWhere((e) => e.id == n.id && e.status == 'pending');
+            if (idx != -1) {
+              final msg = res['msg']?.toString() ?? '';
+              final otp = _extractOtp(msg);
+              activeNumbers[idx] = activeNumbers[idx].copyWith(status: 'success', otp: otp, fullSms: msg);
+              _addLiveLog(n.number, otp, msg, 'NexorSMS');
               Clipboard.setData(ClipboardData(text: otp));
             }
           }
@@ -498,19 +533,47 @@ class AppState extends ChangeNotifier {
     _saveSession();
   }
 
-  // =============== LAMIX POOL MANAGEMENT ===============
-  void setLamixFilterCountry(String c) { lamixFilterCountry = c; notifyListeners(); }
-  
-  List<LamixNumber> getFilteredPool() => lamixPool.where((n) => lamixFilterCountry.isEmpty || n.country == lamixFilterCountry).toList();
-  
-  List<String> get allCountries { 
-    final set = <String>{}; 
-    for (var n in lamixPool) { 
-      if (n.country.isNotEmpty && n.country != 'Unknown') set.add(n.country); 
-    } 
-    return set.toList()..sort(); 
+  // =============== NEXOR POOL ===============
+  Future<void> importNexorNumbers() async {
+    isNexorImporting = true;
+    nexorError = '';
+    notifyListeners();
+
+    final res = await ApiService.getNexorNumbers(activeApiKey);
+    isNexorImporting = false;
+    
+    if (res != null && res['data'] is List) {
+      nexorPool = List<Map<String, dynamic>>.from(res['data']);
+    } else {
+      nexorError = 'Failed to fetch numbers from Nexor';
+    }
+    notifyListeners();
+    _saveSession();
   }
-  
+
+  void addNexorToActive(String number, String range) {
+    final cleanNum = '+${number.replaceAll('+', '')}';
+    if (activeNumbers.any((n) => n.number == cleanNum && n.status == 'pending')) return;
+    
+    activeNumbers.insert(0, ActiveNumber(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      server: 'NexorSMS',
+      number: cleanNum,
+      range: range,
+      status: 'pending',
+      expiresAt: DateTime.now().add(const Duration(days: 365)),
+    ));
+    
+    Clipboard.setData(ClipboardData(text: cleanNum));
+    notifyListeners();
+    _saveSession();
+    startPolling();
+  }
+
+  // =============== LAMIX POOL ===============
+  void setLamixFilterCountry(String c) { lamixFilterCountry = c; notifyListeners(); }
+  List<LamixNumber> getFilteredPool() => lamixPool.where((n) => lamixFilterCountry.isEmpty || n.country == lamixFilterCountry).toList();
+  List<String> get allCountries { final set = <String>{}; for (var n in lamixPool) { if (n.country.isNotEmpty && n.country != 'Unknown') set.add(n.country); } return set.toList()..sort(); }
   List<LamixNumber> getRandomCandidates(int count) { 
     final activeLamixNums = activeNumbers.where((n) => n.server == 'LamixSMS' && n.status == 'pending').map((e) => e.number).toSet();
     final f = getFilteredPool().where((n) => !activeLamixNums.contains('+${n.number}') && !activeLamixNums.contains(n.number)).toList(); 
@@ -520,25 +583,15 @@ class AppState extends ChangeNotifier {
   }
 
   void clearLamixPool() { lamixPool.clear(); notifyListeners(); _saveSession(); }
-
   void deleteLamixNumber(String number) {
     lamixPool.removeWhere((e) => e.number == number);
     activeNumbers.removeWhere((e) => e.server == 'LamixSMS' && e.number.contains(number));
-    notifyListeners();
-    _saveSession();
+    notifyListeners(); _saveSession();
   }
 
   Future<void> importLamixNumbers() async {
-    if (lamixApiKey.isEmpty) {
-      lamixImportError = 'No Lamix API available. Set token in Settings.';
-      notifyListeners();
-      return;
-    }
-
-    isLamixImporting = true;
-    lamixImportError = '';
-    lamixImportProgress = 0;
-    notifyListeners();
+    if (lamixApiKey.isEmpty) { lamixImportError = 'No Lamix API available.'; notifyListeners(); return; }
+    isLamixImporting = true; lamixImportError = ''; lamixImportProgress = 0; notifyListeners();
 
     final rangesRes = await ApiService.getLamixRanges(lamixApiKey);
     final Map<String, String> rangeIdToName = {};
@@ -556,20 +609,11 @@ class AppState extends ChangeNotifier {
     String? cursor;
     int totalFetched = 0;
     final existingNumbers = lamixPool.map((e) => e.number).toSet();
-    int newCount = 0;
 
     while (true) {
       final res = await ApiService.getLamixNumbers(lamixApiKey, after: cursor, limit: 500);
       if (res == null) { lamixImportError = 'No response'; break; }
-      if (res['_error'] == true) {
-        final code = res['_status_code'];
-        if (code == 403) lamixImportError = 'Extended API not enabled.';
-        else if (code == 401) lamixImportError = 'Invalid token.';
-        else if (code == 429) lamixImportError = 'Rate limit.';
-        else lamixImportError = 'Error HTTP $code';
-        break;
-      }
-
+      if (res['_error'] == true) { lamixImportError = 'Error HTTP ${res['_status_code']}'; break; }
       final records = res['records'];
       if (records is! List || records.isEmpty) break;
 
@@ -577,58 +621,30 @@ class AppState extends ChangeNotifier {
         final number = rec['number']?.toString().replaceAll(RegExp(r'[^0-9]'), '') ?? '';
         if (number.isEmpty || existingNumbers.contains(number)) continue;
         totalFetched++;
-        
         final rangeId = rec['rangeId']?.toString() ?? '';
-        final rangeName = rec['range']?.toString() ?? rangeIdToName[rangeId] ?? 'Unknown';
-        final prefix = rangeIdToPrefix[rangeId] ?? '';
-
-        lamixPool.add(LamixNumber(number: number, country: rangeName, rangePrefix: prefix));
+        lamixPool.add(LamixNumber(number: number, country: rec['range']?.toString() ?? rangeIdToName[rangeId] ?? 'Unknown', rangePrefix: rangeIdToPrefix[rangeId] ?? ''));
         existingNumbers.add(number);
-        newCount++;
       }
-
-      lamixImportProgress = totalFetched;
-      notifyListeners();
-
+      lamixImportProgress = totalFetched; notifyListeners();
       final nextCursor = res['nextCursor']?.toString();
       if (nextCursor == null || nextCursor.isEmpty) break;
       cursor = nextCursor;
       await Future.delayed(const Duration(milliseconds: 1100));
     }
-
-    isLamixImporting = false;
-    notifyListeners();
-    await _saveSession();
+    isLamixImporting = false; notifyListeners(); await _saveSession();
   }
 
   void addLamixToActive(LamixNumber ln) {
     final cleanNum = '+${ln.number}';
-    if (activeNumbers.any((n) => n.number == cleanNum && n.status == 'pending')) {
-      return;
-    }
-    
-    activeNumbers.insert(0, ActiveNumber(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      server: 'LamixSMS',
-      number: cleanNum,
-      range: ln.country,
-      status: 'pending',
-      expiresAt: DateTime.now().add(const Duration(days: 365)), // Set 1 tahun agar abadi
-    ));
-    
-    Clipboard.setData(ClipboardData(text: cleanNum));
-    notifyListeners();
-    _saveSession();
-    startPolling();
+    if (activeNumbers.any((n) => n.number == cleanNum && n.status == 'pending')) return;
+    activeNumbers.insert(0, ActiveNumber(id: DateTime.now().millisecondsSinceEpoch.toString(), server: 'LamixSMS', number: cleanNum, range: ln.country, status: 'pending', expiresAt: DateTime.now().add(const Duration(days: 365))));
+    Clipboard.setData(ClipboardData(text: cleanNum)); notifyListeners(); _saveSession(); startPolling();
   }
 
   void setZebraPlatform(String platform) {
     selectedPlatform = platform;
     final p = platforms.firstWhere((e) => e['sender'].toString() == platform, orElse: () => platforms.isNotEmpty ? platforms[0] : <String, dynamic>{});
-    if (p.isNotEmpty) {
-      final ranges = p['ranges'];
-      selectedRange = (ranges is List && ranges.isNotEmpty) ? ranges[0].toString() : '';
-    }
+    if (p.isNotEmpty) { final ranges = p['ranges']; selectedRange = (ranges is List && ranges.isNotEmpty) ? ranges[0].toString() : ''; }
     notifyListeners(); _saveSession();
   }
 
