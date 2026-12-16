@@ -16,7 +16,6 @@ class ApiService {
 
       if (res.statusCode == 200) return jsonDecode(res.body);
 
-      // Ambil pesan error spesifik dari backend jika ada
       try {
         final body = jsonDecode(res.body);
         if (body is Map && body['error'] != null) {
@@ -43,7 +42,6 @@ class ApiService {
 
       if (res.statusCode == 200) return jsonDecode(res.body);
 
-      // Ambil pesan error spesifik dari backend
       try {
         final body = jsonDecode(res.body);
         if (body is Map && body['error'] != null) {
@@ -134,6 +132,10 @@ class ApiService {
     try {
       final res = await http.get(
         Uri.parse('${AppConstants.backendUrl}/admin/users?adminSecret=${AppConstants.adminSecret}'),
+        headers: {
+          'Accept': 'application/json',
+          'x-admin-secret': AppConstants.adminSecret,
+        },
       ).timeout(_timeout);
       if (res.statusCode == 200) return jsonDecode(res.body)['users'];
     } catch (e) {
@@ -146,7 +148,10 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('${AppConstants.backendUrl}/admin/delete-user'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-secret': AppConstants.adminSecret,
+        },
         body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'username': username}),
       ).timeout(_timeout);
 
@@ -169,7 +174,10 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('${AppConstants.backendUrl}/admin/broadcast'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-secret': AppConstants.adminSecret,
+        },
         body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'message': message}),
       ).timeout(_timeout);
       return res.statusCode == 200;
@@ -182,7 +190,10 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('${AppConstants.backendUrl}/admin/sync'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-secret': AppConstants.adminSecret,
+        },
         body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}),
       ).timeout(_timeout);
 
@@ -205,7 +216,10 @@ class ApiService {
     try {
       final res = await http.post(
         Uri.parse('${AppConstants.backendUrl}/admin/clear'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-secret': AppConstants.adminSecret,
+        },
         body: jsonEncode({'adminSecret': AppConstants.adminSecret, 'type': type}),
       ).timeout(_timeout);
 
