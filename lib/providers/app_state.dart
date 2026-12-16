@@ -47,6 +47,7 @@ class AppState extends ChangeNotifier {
 
   Timer? _pollingTimer;
   Timer? _tickerTimer;
+  Timer? _notifTimer;
   bool _isPolling = false;
 
   String get _zebraKey => (useCustomApi && customZebraKey.isNotEmpty)
@@ -143,9 +144,17 @@ class AppState extends ChangeNotifier {
     if (isLoggedIn) {
       await syncBackendNumbers();
       fetchNotifications();
+      _startNotifPolling();
       startPolling();
       fetchPlatforms();
     }
+  }
+
+  void _startNotifPolling() {
+    _notifTimer?.cancel();
+    _notifTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (isLoggedIn) fetchNotifications();
+    });
   }
 
   Future<void> updateAvatar(String base64String) async {
@@ -192,7 +201,7 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       _saveSession();
     } catch (e) {
-      // ignore sync errors
+      // ignore
     }
   }
 
@@ -221,7 +230,6 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('lastNotifClearTime', lastNotifClearTime);
   }
 
-  /// LOGIN - returns null on success, error message string on failure
   Future<String?> login(String user, String pass) async {
     loadingServer = 'auth';
     notifyListeners();
@@ -241,6 +249,7 @@ class AppState extends ChangeNotifier {
 
       await syncBackendNumbers();
       fetchNotifications();
+      _startNotifPolling();
       startPolling();
       fetchPlatforms();
       return null;
@@ -250,7 +259,6 @@ class AppState extends ChangeNotifier {
     return res?['error']?.toString() ?? 'Connection failed';
   }
 
-  /// REGISTER - returns null on success, error message string on failure
   Future<String?> register(String user, String pass) async {
     loadingServer = 'auth';
     notifyListeners();
@@ -270,6 +278,7 @@ class AppState extends ChangeNotifier {
 
       await syncBackendNumbers();
       fetchNotifications();
+      _startNotifPolling();
       startPolling();
       fetchPlatforms();
       return null;
@@ -304,6 +313,7 @@ class AppState extends ChangeNotifier {
     lastNotifClearTime = 0;
 
     _pollingTimer?.cancel();
+    _notifTimer?.cancel();
     notifyListeners();
     _saveSession();
   }
@@ -641,7 +651,6 @@ class AppState extends ChangeNotifier {
       _isPolling = true;
 
       try {
-        // === BACKEND (LAMIX / NEXOR) ===
         if (isLoggedIn &&
             activeNumbers.any((n) =>
                 ['Lamix', 'Nexor'].contains(n.server) &&
@@ -686,7 +695,6 @@ class AppState extends ChangeNotifier {
           }
         }
 
-        // === ZEBRA ===
         final zebraPending = activeNumbers
             .where((n) => n.server == 'ZebraSMS' && n.status == 'pending')
             .toList();
@@ -718,7 +726,6 @@ class AppState extends ChangeNotifier {
           }
         }
 
-        // === MK ===
         final mkPending = activeNumbers
             .where((n) =>
                 n.server == 'MKNetwork' &&
@@ -755,7 +762,6 @@ class AppState extends ChangeNotifier {
           }
         }
 
-        // === STEX ===
         final stexPending = activeNumbers
             .where((n) => n.server == 'StexSMS' && n.status == 'pending')
             .toList();
@@ -901,6 +907,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _pollingTimer?.cancel();
     _tickerTimer?.cancel();
+    _notifTimer?.cancel();
     super.dispose();
   }
 }
