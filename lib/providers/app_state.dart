@@ -49,7 +49,6 @@ class AppState extends ChangeNotifier {
   Timer? _tickerTimer;
   bool _isPolling = false;
 
-  // API keys per server (fix bug polling pakai key salah)
   String get _zebraKey => (useCustomApi && customZebraKey.isNotEmpty)
       ? customZebraKey.trim()
       : AppConstants.defaultZebraApiKey;
@@ -222,6 +221,7 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('lastNotifClearTime', lastNotifClearTime);
   }
 
+  /// LOGIN - returns null on success, error message string on failure
   Future<String?> login(String user, String pass) async {
     loadingServer = 'auth';
     notifyListeners();
@@ -248,6 +248,35 @@ class AppState extends ChangeNotifier {
 
     notifyListeners();
     return res?['error']?.toString() ?? 'Connection failed';
+  }
+
+  /// REGISTER - returns null on success, error message string on failure
+  Future<String?> register(String user, String pass) async {
+    loadingServer = 'auth';
+    notifyListeners();
+
+    final res = await ApiService.register(user, pass);
+
+    loadingServer = null;
+
+    if (res != null && res['token'] != null) {
+      username = res['username']?.toString() ?? '';
+      token = res['token']?.toString() ?? '';
+      isAdmin = res['isAdmin'] ?? false;
+      isLoggedIn = true;
+
+      await _saveSession();
+      notifyListeners();
+
+      await syncBackendNumbers();
+      fetchNotifications();
+      startPolling();
+      fetchPlatforms();
+      return null;
+    }
+
+    notifyListeners();
+    return res?['error']?.toString() ?? 'Registration failed';
   }
 
   void logout() async {
