@@ -15,8 +15,43 @@ class ApiService {
       ).timeout(_timeout);
 
       if (res.statusCode == 200) return jsonDecode(res.body);
+
+      // Ambil pesan error spesifik dari backend jika ada
+      try {
+        final body = jsonDecode(res.body);
+        if (body is Map && body['error'] != null) {
+          return {'error': body['error'].toString()};
+        }
+      } catch (_) {}
+
       if (res.statusCode == 401) return {'error': 'Incorrect username or password'};
       if (res.statusCode == 403) return {'error': 'Account suspended'};
+      if (res.statusCode == 400) return {'error': 'Invalid input'};
+      return {'error': 'Server error (HTTP ${res.statusCode})'};
+    } catch (e) {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> register(String username, String password) async {
+    try {
+      final res = await http.post(
+        Uri.parse('${AppConstants.backendUrl}/register'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'username': username, 'password': password}),
+      ).timeout(_timeout);
+
+      if (res.statusCode == 200) return jsonDecode(res.body);
+
+      // Ambil pesan error spesifik dari backend
+      try {
+        final body = jsonDecode(res.body);
+        if (body is Map && body['error'] != null) {
+          return {'error': body['error'].toString()};
+        }
+      } catch (_) {}
+
+      if (res.statusCode == 409) return {'error': 'Username is already taken'};
       if (res.statusCode == 400) return {'error': 'Invalid input'};
       return {'error': 'Server error (HTTP ${res.statusCode})'};
     } catch (e) {
